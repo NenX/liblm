@@ -146,9 +146,9 @@ function Echart_Render({ conf_item }: { conf_item: IDynConfItem }) {
 }
 
 function BaseList_Render({ conf_item }: { conf_item: IDynConfItem }) {
-  const { inputProps = {}, render } = conf_item
-  const { table_preset } = inputProps
-  return <MyBaseList table_preset={table_preset} />
+  const { inputProps = {}, } = conf_item
+  const { table_preset, ...others } = inputProps
+  return <MyBaseList table_preset={table_preset} {...others} />
 }
 
 function Node_Render(props: { conf_item: IDynConfItem, }) {

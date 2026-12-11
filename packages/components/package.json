@@ -30,11 +30,11 @@
         "less": "^4.1.2"
     },
     "dependencies": {
-        "@lm_fe/env": "^0.1.211",
+        "@lm_fe/env": "workspace:^",
         "@lm_fe/scripts": "latest",
-        "@lm_fe/service": "^0.1.211",
+        "@lm_fe/service": "workspace:^",
         "@lm_fe/static": "0.1.201",
-        "@lm_fe/utils": "^0.1.211",
+        "@lm_fe/utils": "workspace:^",
         "@monaco-editor/react": "^4.5.1",
         "antd-img-crop": "*",
         "classnames": "*",

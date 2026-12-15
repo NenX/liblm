@@ -90,7 +90,7 @@ function Pregnancies(props: { id?: TIdTypeCompatible; toAdd?: boolean; toCheck?:
     useEffect(() => {
         form.setFieldsValue(formData)
 
-        return () => {}
+        return () => { }
     }, [formData])
 
     function onValuesChange(changedValues: any, allValues: any) {
@@ -160,7 +160,7 @@ function Pregnancies(props: { id?: TIdTypeCompatible; toAdd?: boolean; toCheck?:
                                     </OkButton>
                                 ) : null}
                                 <OkButton
-                                    hidden={护士端_审核禁用保存 || toCheck || (护士端_保存并审核 && toAdd)}
+                                    hidden={(护士端_审核禁用保存 && toCheck) || (护士端_保存并审核 && toAdd)}
                                     loading={loading}
                                     primary
                                     size="large"

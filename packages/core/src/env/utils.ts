@@ -9,6 +9,10 @@ export function create_menu(gen_route: (name: string) => string) {
         modal_data: {
             targetLabelCol: 8,
             async onSubmit({ name, parentid, ...others }: any, old_data: any) {
+                if (String(name).includes('-')) {
+                    mchcEnv.warning('标题不要包含特殊字符(下划线除外)')
+                    return
+                }
                 const key = gen_route(name)
                 const res = await request.get<AnyObject[]>('/api/permissions', { params: { 'key.equals': key } })
                 if (res.data.length) {

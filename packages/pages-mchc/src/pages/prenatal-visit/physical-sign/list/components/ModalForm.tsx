@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import { get, set, isEqual, size, isUndefined } from 'lodash';
 // import FormSection from '@/components/BaseModalForm/FormSection';
 import { modalFormDescriptions as formDescriptions } from '../config/form';
-import { getPregnancyByOutpatientNO, getPrenatalVisits, getMeasuresByDate } from '../methods';
+import { getPregnancyByOutpatientNO, getPrenatalVisits } from '../methods';
 import styles from '../index.module.less';
 import { DynamicForm, FormSection, formatTimeToDate } from '@lm_fe/components_m';
 import { request } from '@lm_fe/utils';
@@ -128,14 +128,6 @@ export default class BaseModalForm extends DynamicForm {
           set(values, 'type', this.type);
           tip = `添加${title}成功`;
           method = 'post';
-        }
-
-        if (!get(values, 'id')) {
-          const measureData = await getMeasuresByDate(get(values, 'outpatientNO'), get(values, 'createDate'));
-          if (size(measureData) > 0) {
-            mchcEnv.warning('此用户当天已记录体征数据，请搜索对应的记录编辑。');
-            return;
-          }
         }
 
         await request[method](`${url}`, values);

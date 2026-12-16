@@ -30,11 +30,18 @@ export const NurseTypesMapping = {
     // },
     PathologicalBiopsy: {
         key: 'PathologicalBiopsy',
-        name: '宫颈病变', // '妇科肿瘤',
+        name: '宫颈病变',
         icon: '',
         api: '/api/labour-records',
         component: PathologicalBiopsy,
         conf: () => import('./PathologicalBiopsy/form_config'),
+    },
+    PathologicalBiopsyFollowUp: {
+        key: 'PathologicalBiopsyFollowUp',
+        name: '宫颈病变随访',
+        icon: '',
+        api: '/api/labour-records',
+        conf: () => import('./PathologicalBiopsyFollowUp/form_config'),
     },
     Screening: {
         key: 'Screening',

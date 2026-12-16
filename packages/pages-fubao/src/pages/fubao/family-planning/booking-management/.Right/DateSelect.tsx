@@ -3,7 +3,7 @@ import {
 } from '@ant-design/icons';
 import { MyIcon } from '@lm_fe/components';
 import { OkButton } from '@lm_fe/components_m';
-import { Col, Row, Space, Tag } from 'antd';
+import { Button, Col, Row, Tag } from 'antd';
 import { get } from 'lodash';
 import React from 'react';
 import { IBaseProps } from '.';
@@ -11,7 +11,16 @@ import { SModel_EarlyPregnancyCheckSurgeryType, stupidEnums } from '../../../.st
 import DropContainer from '../components/drop-continer';
 import { OPERATION_ARR } from '../constant';
 import { TMorningOrAfternoon } from '../type';
-import { checkDisabledHalfDay, getResidue, handleIsBefore, open_booking } from '../util';
+import {
+  checkDisabledHalfDay,
+  getAppointmentTimeRangeText,
+  getOperationNameList,
+  getResidue,
+  handleIsBefore,
+  isAppointmentExpired,
+  openBackfillBooking,
+  open_booking,
+} from '../util';
 interface IProps extends IBaseProps { }
 export default function DateSelect(props: IProps) {
   const { bookingData, dd, selectedDate, findColor2, scheduleArr, activeOperationType } = props;
@@ -19,7 +28,7 @@ export default function DateSelect(props: IProps) {
   const morningNum = 5,
     afternoonNum = 5;
   const scheduleDataOfThisDay = scheduleArr[0];
-  const rowHeight = `calc((100% - 30px) / ${morningNum + afternoonNum})`;
+  const rowHeight = `calc((100% - 30px) / ${morningNum + afternoonNum} + 10px)`;
 
   const residueObj = getResidue(activeOperationType, scheduleDataOfThisDay);
 
@@ -65,7 +74,8 @@ export default function DateSelect(props: IProps) {
               const realRowIndex = morningOrAfternoon === '上午' ? rowIndex : rowIndex - morningNum;
               const realDataArr = bookingData.filter((_) => _.appointmentMorningOrAfternoon === morningOrAfternoon);
 
-              const disabled = checkDisabledHalfDay(scheduleDataOfThisDay, morningOrAfternoon);
+              const isExpired = isAppointmentExpired(selectedDate, { appointmentMorningOrAfternoon: morningOrAfternoon });
+              const disabled = checkDisabledHalfDay(scheduleDataOfThisDay, morningOrAfternoon) && !isExpired;
 
               return (
                 <tr key={rowIndex} style={{ height: rowHeight }}>
@@ -86,28 +96,24 @@ export default function DateSelect(props: IProps) {
                       const statusLabel = stupidEnums.EarlyPregnancyCheckSurgeryType.progressStatus.getLabel(
                         data?.progressStatus,
                       );
-                      const sign_btn = <OkButton
-                        icon={<MyIcon title="签到" value='ClockCircleOutlined' />}
-
-                        shape='circle'
-                        type='text'
-                        style={{ color: fontColor }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          open_booking(
-                            selectedDate,
-                            morningOrAfternoon,
-                            data,
-                            () => {
-                              dd.initData();
-                              dd.getStatistic();
-                              dd.getBetweenList();
-                            },
-                          );
-                        }}
-                      />
+                      const canSign = statusLabel === '待签到' || statusLabel === '超时' || statusLabel === '已签到';
+                      const handleSignClick = (e: React.MouseEvent<HTMLElement>) => {
+                        e.stopPropagation();
+                        if (!canSign) return;
+                        open_booking(selectedDate, morningOrAfternoon, data, () => {
+                          dd.initData();
+                          dd.getStatistic();
+                          dd.getBetweenList();
+                        });
+                      };
                       return (
-                        <td rowSpan={1} key={colIndex} style={{ position: 'relative' }}>
+                        <td
+                          rowSpan={1}
+                          key={colIndex}
+                          className="date-cell"
+                          style={{ position: 'relative' }}
+                          onClick={canSign ? handleSignClick : undefined}
+                        >
                           <DropContainer
                             scheduling={scheduleDataOfThisDay}
                             mode={'day'}
@@ -119,15 +125,17 @@ export default function DateSelect(props: IProps) {
                             {data ? (
                               <div
                                 onClick={
-                                  statusLabel === '已完成'
-                                    ? () => {
-                                      open_booking(selectedDate, morningOrAfternoon, data, () => {
-                                        dd.initData();
-                                        dd.getStatistic();
-                                        dd.getBetweenList();
-                                      });
-                                    }
-                                    : () => { }
+                                  canSign
+                                    ? handleSignClick
+                                    : statusLabel === '已完成'
+                                      ? () => {
+                                        open_booking(selectedDate, morningOrAfternoon, data, () => {
+                                          dd.initData();
+                                          dd.getStatistic();
+                                          dd.getBetweenList();
+                                        });
+                                      }
+                                      : () => { }
                                 }
                                 className="hover-shadow date-item"
                                 style={{
@@ -156,43 +164,40 @@ export default function DateSelect(props: IProps) {
                                     </Col>
                                   </Row>
 
-                                  <span className="word operation-name" style={{ fontSize: 12, color: textColor }}>
-                                    {data.operationName}
+                                  <span className="word appointment-time-range" style={{ fontSize: 12, color: textColor }}>
+                                    {getAppointmentTimeRangeText(data)}
                                   </span>
+                                  {getOperationNameList(data.operationName).map((operationName) => (
+                                    <span
+                                      key={operationName}
+                                      className="word operation-name"
+                                      style={{ fontSize: 12, color: textColor }}
+                                    >
+                                      {operationName}
+                                    </span>
+                                  ))}
                                 </div>
-                                <div style={{ display: 'flex', flexDirection: 'column', textAlign: 'center' }}>
-                                  <Tag color={fontColor}>{statusLabel}</Tag>
-                                  <div className="handle">
-                                    <Space.Compact size='small'>
-
-                                      {(statusLabel === '待签到' || statusLabel === '超时') && (
-                                        <>
-
-
-
-                                          {sign_btn}
-
-                                          <OkButton onClick={() => {
-                                            confirm('确定删除吗') && SModel_EarlyPregnancyCheckSurgeryType.cancelAppointmentSurgery(
-                                              data.id,
-                                            ).then(() => {
-                                              dd.initData();
-                                              dd.getStatistic();
-                                              dd.getBetweenList();
-                                            });
-                                          }} type='text' shape='circle' icon={<MyIcon value='DeleteOutlined' />} title="取消" style={{ color: fontColor }}
-                                          />
-                                        </>
-                                      )}
-                                      {statusLabel === '已签到' && (
-                                        <>
-                                          {sign_btn}
-
-                                        </>
-                                      )}
-                                    </Space.Compact>
-
-                                  </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 4, textAlign: 'center' }}>
+                                  <Tag
+                                    color={fontColor}
+                                    onClick={canSign ? handleSignClick : undefined}
+                                    style={canSign ? { cursor: 'pointer' } : undefined}
+                                  >
+                                    {statusLabel}
+                                  </Tag>
+                                  {(statusLabel === '待签到' || statusLabel === '超时') && (
+                                    <OkButton onClick={(e) => {
+                                      e.stopPropagation();
+                                      confirm('确定删除吗') && SModel_EarlyPregnancyCheckSurgeryType.cancelAppointmentSurgery(
+                                        data.id,
+                                      ).then(() => {
+                                        dd.initData();
+                                        dd.getStatistic();
+                                        dd.getBetweenList();
+                                      });
+                                    }} type='text' shape='circle' icon={<MyIcon value='DeleteOutlined' />} title="取消" style={{ color: fontColor }}
+                                    />
+                                  )}
                                   {/* {(statusLabel === '待签到' || statusLabel === '超时') && (
                                     <Tag
                                       style={{ marginTop: 4, color: fontColor, border: `1px solid ${fontColor}` }}
@@ -215,13 +220,23 @@ export default function DateSelect(props: IProps) {
                                 ? null
                                 : <div
                                   className={`date-booking-button ${realDataArr.length === realIndex ? 'visible' : ''}`}
-                                  title="添加或拖动预约"
+                                  title={isExpired ? '补录' : '添加或拖动预约'}
                                   onClick={() =>
-                                    open_booking(selectedDate, morningOrAfternoon, {}, () => {
-                                      dd.initData();
-                                      dd.getStatistic();
-                                      dd.getBetweenList();
-                                    })
+                                    isExpired
+                                      ? openBackfillBooking(
+                                          selectedDate,
+                                          { appointmentMorningOrAfternoon: morningOrAfternoon },
+                                          () => {
+                                            dd.initData();
+                                            dd.getStatistic();
+                                            dd.getBetweenList();
+                                          },
+                                        )
+                                      : open_booking(selectedDate, morningOrAfternoon, {}, () => {
+                                          dd.initData();
+                                          dd.getStatistic();
+                                          dd.getBetweenList();
+                                        })
                                   }
                                   style={{
                                     height: '100%',
@@ -232,7 +247,7 @@ export default function DateSelect(props: IProps) {
                                   }}
                                 >
                                   <PlusCircleOutlined style={{ marginRight: 4 }} />
-                                  添加或拖动预约
+                                  {isExpired ? '补录' : '添加或拖动预约'}
                                 </div>
                             )}
                           </DropContainer>

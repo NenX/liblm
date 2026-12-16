@@ -7,7 +7,7 @@
  */
 import { LazyAntd } from '@lm_fe/components';
 import { fubaoRequest as request } from '@lm_fe/utils';
-import { Button, Col, Form, message, Modal, Popconfirm, Row } from 'antd';
+import { Button, Col, Form, InputNumber, message, Modal, Popconfirm, Row, TimePicker } from 'antd';
 import { FormInstance } from 'antd/lib/form';
 import dayjs from 'dayjs';
 import { get, map } from 'lodash';
@@ -28,6 +28,31 @@ const options = [
 ];
 const BaseUrl = `/api/family/planning/getFamilyPlanningDefaultSetting`;
 const UpdateUrl = `/api/family/planning/addOrUpdateFamilyPlanningDefaultSetting`;
+
+const padTime = (hour: number, minute: number) => `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+const timeToMinutes = (value?: string) => {
+  if (!value) return 0;
+  const [hour, minute] = value.slice(0, 5).split(':').map(Number);
+  return hour * 60 + (minute || 0);
+};
+const minutesToTime = (minutes: number) => padTime(Math.floor(minutes / 60), minutes % 60);
+const normalizeTime = (value?: string) => (value ? String(value).slice(0, 5) : '');
+const createTimeSlots = (start: string, end: string, step: number, periodType?: 'AM' | 'PM') => {
+  const result: any[] = [];
+  let current = timeToMinutes(start);
+  const endMinutes = timeToMinutes(end);
+  while (current + step <= endMinutes) {
+    result.push({ periodStart: minutesToTime(current), periodEnd: minutesToTime(current + step), periodType });
+    current += step;
+  }
+  return result;
+};
+const quickAllocationOptions = [
+  { label: '按照10分钟分配', value: 10 },
+  { label: '按照15分钟分配', value: 15 },
+  { label: '按照20分钟分配', value: 20 },
+  { label: '按照30分钟分配', value: 30 },
+];
 export default class GlobalSettingModal extends React.Component<any, any> {
   form: FormInstance | null = null;
   state = {
@@ -42,6 +67,9 @@ export default class GlobalSettingModal extends React.Component<any, any> {
     disabled7: false,
     templates: [] as IModel_EarlyPregnancySurgicalTemplate[],
     popconfirmVisible: false,
+    timeSlots: [...createTimeSlots('08:00', '12:00', 30, 'AM'), ...createTimeSlots('14:00', '18:00', 30, 'PM')] as any[],
+    timeSlotTotalNum: undefined as number | undefined,
+    timeSlotStep: 30,
   };
   async componentDidMount() {
     const l = await SModel_EarlyPregnancySurgicalTemplate.getList()
@@ -69,6 +97,18 @@ export default class GlobalSettingModal extends React.Component<any, any> {
       let familyPlanningDefaultSettingDetails: any = get(values, 'familyPlanningDefaultSettingDetails');
       familyPlanningDefaultSettingDetails = fuck_scheduling_valueToForm(familyPlanningDefaultSettingDetails, this.state.templates);
       let valuesCopy = { ...values, ...familyPlanningDefaultSettingDetails };
+      const savedTimeSlots = (get(values, 'familyPlanningDefaultSettingTimeSlots') as any) || [];
+      this.setState({
+        timeSlots: savedTimeSlots.length
+          ? savedTimeSlots.map((slot: any) => ({
+            ...slot,
+            periodStart: normalizeTime(slot.periodStart),
+            periodEnd: normalizeTime(slot.periodEnd),
+            periodType: slot.periodType || (timeToMinutes(slot.periodStart) <= 12 * 60 ? 'AM' : 'PM'),
+          }))
+          : [...createTimeSlots('08:00', '12:00', 30, 'AM'), ...createTimeSlots('14:00', '18:00', 30, 'PM')],
+        timeSlotTotalNum: savedTimeSlots.length ? savedTimeSlots[0]?.totalNum : undefined,
+      });
       mchcLogger.log('abc getDefaultSetting', familyPlanningDefaultSettingDetails, values)
       this.form?.setFieldsValue(valuesCopy);
 
@@ -147,7 +187,23 @@ export default class GlobalSettingModal extends React.Component<any, any> {
 
     let values = this.form?.getFieldsValue();
 
-    let submitData = fuck_scheduling_valueToApi(values, data, this.state.templates);
+    let submitData: any = fuck_scheduling_valueToApi(values, data, this.state.templates);
+    const invalidTimeSlot = this.state.timeSlots.find((slot: any) => {
+      const start = normalizeTime(slot.periodStart);
+      const end = normalizeTime(slot.periodEnd);
+      return !start || !end || timeToMinutes(start) >= timeToMinutes(end);
+    });
+    if (invalidTimeSlot) {
+      message.error('请完善预约时间段，并确保结束时间晚于开始时间');
+      return;
+    }
+    submitData.familyPlanningDefaultSettingTimeSlots = this.state.timeSlots.map((slot: any) => ({
+      id: slot.id,
+      periodStart: normalizeTime(slot.periodStart),
+      periodEnd: normalizeTime(slot.periodEnd),
+      totalNum: this.state.timeSlotTotalNum,
+      periodType: slot.periodType || (timeToMinutes(slot.periodStart) <= 12 * 60 ? 'AM' : 'PM'),
+    }));
 
     const familyPlanningDefaultSettingDetails = get(submitData, 'familyPlanningDefaultSettingDetails');
 
@@ -217,6 +273,99 @@ export default class GlobalSettingModal extends React.Component<any, any> {
     } else {
       this.setState({ disabled7: false });
     }
+  };
+
+  updateTimeSlotAt = (index: number, field: 'periodStart' | 'periodEnd', value: any) => {
+    const time = value && value.format ? value.format('HH:mm') : value;
+    this.setState((pre: any) => ({
+      timeSlots: pre.timeSlots.map((slot: any, i: number) => i === index ? { ...slot, [field]: time } : slot),
+    }));
+  };
+
+  addTimeSlot = (morning: boolean) => {
+    this.setState((pre: any) => {
+      const slotList = pre.timeSlots || [];
+      const periodType = morning ? 'AM' : 'PM';
+      const group = slotList.filter((slot: any) =>
+        (slot.periodType || (timeToMinutes(slot.periodStart) <= 12 * 60 ? 'AM' : 'PM')) === periodType);
+      const last = group[group.length - 1];
+      const startMinutes = last ? timeToMinutes(last.periodEnd) : (morning ? 8 * 60 : 14 * 60);
+      const endMinutes = startMinutes + pre.timeSlotStep;
+      const slot = { periodStart: minutesToTime(startMinutes), periodEnd: minutesToTime(endMinutes), periodType };
+      return { timeSlots: [...slotList, slot] };
+    });
+  };
+
+  removeTimeSlot = (index: number) => {
+    this.setState((pre: any) => ({ timeSlots: pre.timeSlots.filter((_: any, i: number) => i !== index) }));
+  };
+
+  quickAllocation = (step: number) => {
+    this.setState({
+      timeSlotStep: step,
+      timeSlots: [...createTimeSlots('08:00', '12:00', step, 'AM'), ...createTimeSlots('14:00', '18:00', step, 'PM')],
+    });
+  };
+
+  setTimeSlotTotalNum = (value: number | null) => {
+    this.setState({ timeSlotTotalNum: value === null ? undefined : value });
+  };
+
+  renderTimeSlotPanel = () => {
+    const { timeSlots, timeSlotTotalNum, timeSlotStep } = this.state;
+    const morning = timeSlots.filter((slot: any) =>
+      (slot.periodType || (timeToMinutes(slot.periodStart) <= 12 * 60 ? 'AM' : 'PM')) === 'AM');
+    const afternoon = timeSlots.filter((slot: any) =>
+      (slot.periodType || (timeToMinutes(slot.periodStart) <= 12 * 60 ? 'AM' : 'PM')) === 'PM');
+    const renderColumn = (title: string, slots: any[], morningFlag: boolean) => (
+      <div className="time-slot-column">
+        <div className="time-slot-title">{title}</div>
+        {slots.map((slot: any) => {
+          const index = timeSlots.indexOf(slot);
+          return (
+            <div className="time-slot-row" key={`${slot.periodStart}-${slot.periodEnd}-${index}`}>
+              <TimePicker
+                use12Hours={false}
+                format="HH:mm"
+                minuteStep={timeSlotStep as any}
+                value={slot.periodStart ? dayjs(`2000-01-01 ${slot.periodStart}`) : null}
+                onChange={(value) => this.updateTimeSlotAt(index, 'periodStart', value)}
+              />
+              <span className="time-slot-arrow">→</span>
+              <TimePicker
+                use12Hours={false}
+                format="HH:mm"
+                minuteStep={timeSlotStep as any}
+                value={slot.periodEnd ? dayjs(`2000-01-01 ${slot.periodEnd}`) : null}
+                onChange={(value) => this.updateTimeSlotAt(index, 'periodEnd', value)}
+              />
+              <a className="time-slot-delete" onClick={() => this.removeTimeSlot(index)}>删除</a>
+            </div>
+          );
+        })}
+        <a className="time-slot-add" onClick={() => this.addTimeSlot(morningFlag)}>+ 增加时间段</a>
+      </div>
+    );
+    return (
+      <div className="time-slot-setting">
+        <div className="time-slot-quick">
+          <span>快速分配：</span>
+          <Select style={{ width: 190 }} options={quickAllocationOptions} value={timeSlotStep} onChange={this.quickAllocation} />
+          <span className="time-slot-tip">支持 10 / 15 / 20 / 30 分钟分配，分配后可继续增加或删除时间段</span>
+        </div>
+        <div className="time-slot-columns">
+          {renderColumn('时间段（上午）', morning, true)}
+          {renderColumn('时间段（下午）', afternoon, false)}
+        </div>
+        <div className="time-slot-total">
+          <span>每个时间段可约总号源数量：</span>
+          <InputNumber min={0} placeholder="请输入" value={timeSlotTotalNum} onChange={this.setTimeSlotTotalNum} />
+          <span>个</span>
+          <span className="time-slot-tip">为空或 0 表示不限制；实际可约数还会结合项目号源限制</span>
+        </div>
+        <div className="time-slot-warning">温馨提示：修改时间段时，只针对当天之后未产生预约的日期；已存在预约的不会被覆盖</div>
+      </div>
+    );
   };
 
   render() {
@@ -483,6 +632,9 @@ export default class GlobalSettingModal extends React.Component<any, any> {
             <span className="setting-desc cancel-setting">
               预约时间段设置：
             </span>
+          </Row>
+          <Row className="global-setting-row">
+            <Col span={24}>{this.renderTimeSlotPanel()}</Col>
           </Row>
         </Form>
         {popconfirmVisible && <div className="masking"></div>}

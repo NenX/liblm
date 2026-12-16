@@ -5,7 +5,7 @@ import { DropTargetMonitor, useDrop } from 'react-dnd';
 import { IModel_EarlyPregnancyCheckSurgeryType, IModel_FamilyPlaningSchedulingDetails } from '../../../.stupid_model';
 import { DD } from '../DD';
 import { ItemTypes, TabType, TMorningOrAfternoon } from '../type';
-import { checkDisabledHalfDay, handleIsBefore } from '../util';
+import { handleIsBefore, isAppointmentExpired } from '../util';
 import { Overlay, OverlayType } from './Overlay';
 interface IProps {
   dd: DD;
@@ -24,8 +24,8 @@ const DropContainer: FC<IProps> = ({
   scheduling,
   isDisabled,
 }) => {
-  const disabledAllday = checkDisabledHalfDay(scheduling, '上午') && checkDisabledHalfDay(scheduling, '下午');
-  const disabled = mode === 'month' ? disabledAllday : checkDisabledHalfDay(scheduling, appointmentMorningOrAfternoon);
+  const disabled = isDisabled;
+  const expired = mode !== 'month' && isAppointmentExpired(appointmentDate, { appointmentMorningOrAfternoon });
   //const isWeekend = [5, 6].includes(appointmentDate.weekday());
   const isBefore = handleIsBefore(appointmentDate);
   const isWeekend = isDisabled;
@@ -82,7 +82,7 @@ const DropContainer: FC<IProps> = ({
         height: '100%',
         top: 0,
         left: 0,
-        background: disabled ? '#F4F6FC' : 'unset',
+        background: disabled || expired ? '#F4F6FC' : 'unset',
         cursor: disabled ? 'not-allowed' : 'pointer',
       }}
     >

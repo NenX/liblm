@@ -3,7 +3,7 @@ import dayjs, { Dayjs } from 'dayjs'
 import store from 'store';
 import { DIFF_HOUR, HOUR_SPAN, START_HOUR } from './constant';
 import { IBooking, IStatisticData, TOperationType } from './type';
-import { getTimeFrame } from './util';
+import { getTimeFrame, sortBookingData } from './util';
 import {
   IModel_FamilyPlaningSchedulingDetails,
   IModel_FamilyPlanningDefaultSetting,
@@ -206,7 +206,7 @@ export class DD {
 
       if (Array.isArray(resData)) {
         const validData = resData.filter((_) => _.appointmentDate?.isValid());
-        const data = validData.map((_) => {
+        const data = sortBookingData(validData.map((_) => {
           // SModel_EarlyPregnancyCheckSurgeryType.del(_.id)
 
           return {
@@ -214,7 +214,7 @@ export class DD {
             appointmentDate: _.appointmentDate,
             appointmentMorningOrAfternoon: _.appointmentMorningOrAfternoon || '上午',
           } as IBooking;
-        });
+        }));
         this.setData(data);
       }
     });

@@ -1,4 +1,4 @@
-import { LeftOutlined, RightOutlined, SyncOutlined } from '@ant-design/icons';
+import { LeftOutlined, PrinterOutlined, RightOutlined, SyncOutlined } from '@ant-design/icons';
 import { DatePicker_L } from '@lm_fe/components';
 import { Button, Divider, Tag } from 'antd';
 import { get } from 'lodash';
@@ -16,7 +16,9 @@ import { DD } from '../DD';
 import { IBooking, TabType, TOperationType } from '../type';
 import {
   findOperationColor,
-  getOperationNum
+  getOperationNameList,
+  getOperationNum,
+  printDailyAppointmentList,
 } from '../util';
 import DateSelect from './DateSelect';
 import MonthSelect from './MonthSelect';
@@ -57,9 +59,11 @@ export default function Right(props: {
   const [statisticData, setStatisticData] =
     useState<{ appointmentNum: number; completeNum: number; signNum: number; timeout: number }>();
 
-  function findColor2(type: TOperationType) {
-    if (!activeOperationType.size) return findOperationColor(colorList, type);
-    return activeOperationType.has(type) ? findOperationColor(colorList, type) : ['transparent', '#ddd', '#ccc'];
+  function findColor2(type: TOperationType | any) {
+    const operationNames = getOperationNameList(type);
+    if (!activeOperationType.size) return findOperationColor(colorList, operationNames[0] || type);
+    const visible = operationNames.some((name) => activeOperationType.has(name as TOperationType));
+    return visible ? findOperationColor(colorList, operationNames[0] || type) : ['transparent', '#ddd', '#ccc'];
   }
 
   const baseData: IBaseProps = {
@@ -98,12 +102,10 @@ export default function Right(props: {
   }, []);
 
   function next() {
-    const target = selectedDate.clone().add(1, mode);
-    setSelectedDate(target);
+    setSelectedDate(selectedDate.clone().add(1, mode));
   }
   function pre() {
-    const target = selectedDate.clone().subtract(1, mode);
-    setSelectedDate(target);
+    setSelectedDate(selectedDate.clone().subtract(1, mode));
   }
   function toggleActiveType(type: TOperationType) {
     const isActive = activeOperationType.has(type);
@@ -137,7 +139,7 @@ export default function Right(props: {
           <Button style={{ color: '#979797' }} size="small" type="text" icon={<LeftOutlined />} onClick={pre} />
           <DatePicker_L
             value={selectedDate}
-            onChange={(v) => v && setSelectedDate(v)}
+            onChange={(v) => v && setSelectedDate(v as Dayjs)}
             picker={mode === 'day' ? 'date' : mode}
             bordered={false}
             style={{ width: 110 }}
@@ -150,6 +152,16 @@ export default function Right(props: {
             title="刷新数据"
             icon={<SyncOutlined />}
           />
+          {mode === 'day' && (
+            <Button
+              type="text"
+              style={{ color: '#314BD2', marginLeft: 8 }}
+              icon={<PrinterOutlined />}
+              onClick={() => printDailyAppointmentList(selectedDate, bookingData)}
+            >
+              打印
+            </Button>
+          )}
         </div>
         <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}>
           <Button.Group style={{}}>

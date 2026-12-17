@@ -35,6 +35,64 @@
     overflow-y: auto;
   }
 
+  .time-slot-setting {
+    padding: 0 12px 12px;
+    .time-slot-quick,
+    .time-slot-total {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .time-slot-tip,
+    .time-slot-warning {
+      color: #828c99;
+      font-size: 12px;
+    }
+    .time-slot-columns {
+      display: flex;
+      gap: 32px;
+      padding-left: 66px;
+    }
+    .time-slot-column {
+      min-width: 320px;
+    }
+    .time-slot-title {
+      background: #f5f6fa;
+      border: 1px solid #d8dce6;
+      text-align: center;
+      padding: 6px 0;
+      margin-bottom: 4px;
+    }
+    .time-slot-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      .ant-picker {
+        width: 108px;
+      }
+    }
+    .time-slot-arrow {
+      color: #828c99;
+    }
+    .time-slot-delete,
+    .time-slot-add {
+      font-size: 12px;
+      color: #b65bd7;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .time-slot-add {
+      display: inline-block;
+      margin-top: 4px;
+    }
+    .time-slot-warning {
+      padding-left: 66px;
+      margin-top: 8px;
+    }
+  }
+
   .visit-settings {
     .visit-settings-table {
 

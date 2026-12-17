@@ -131,6 +131,7 @@ export interface IModel_EarlyPregnancyCheckSurgeryType {
   latelyAppointmentDateExplain: string;
   appointmentMorningOrAfternoon: string;
   appointmentTime: string;
+  backfill?: boolean;
 }
 export interface IModel_EarlyPregnancyCheckSurgeryType_OptionalPregnancy {
   age: number;

@@ -285,7 +285,7 @@ export default defineFormConfig(
           label: '时间段',
           required: true,
 
-          name: 'appointmentMorningOrAfternoon',
+          name: 'appointmentTimeRangeText',
           inputType: 'MA',
           layout: '1/3',
           inputProps: {

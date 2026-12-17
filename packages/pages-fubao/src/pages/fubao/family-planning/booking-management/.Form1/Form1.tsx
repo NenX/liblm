@@ -1,91 +1,59 @@
 import { mchcLogger, rt_ctx } from '@lm_fe/env';
-const ctx = rt_ctx
+const ctx = rt_ctx;
 
 import { MyFormSectionForm } from '@lm_fe/components_m';
-import { BF_Wrap2 } from '@lm_fe/pages';
-import { AnyObject, EventEmitter, safe_async_call, safeExec } from '@lm_fe/utils';
-import React, { useEffect, useState } from 'react';
+import { AnyObject, safeExec } from '@lm_fe/utils';
+import React, { useEffect } from 'react';
 
 import { Form } from 'antd';
 import { IModel_EarlyPregnancyCheckSurgeryType } from '../../../.stupid_model';
+import { getAppointmentTimeRangeText } from '../util';
+import localFormConfig from './form_config1';
 
+// 签到弹窗使用当前代码配置，避免数据库中的旧表单配置继续显示旧的“上午/下午”时间段。
+const localTableColumns = (localFormConfig as any)?.__lazy_config || (localFormConfig as any);
 
-// import InformedConsent from './InformedConsent'
 interface IProps {
   data?: Partial<IModel_EarlyPregnancyCheckSurgeryType>;
-};
+}
 
+const Form1 = function Form1({ data }: IProps) {
+  const [form] = Form.useForm();
 
-const Form0 = function Form0({ data, }: IProps) {
-
-  const [form] = Form.useForm()
-
-  const { Wrap, config } = BF_Wrap2({
-    default_conf: {
-      title: '妇科专病-手术预约弹窗-术前签到',
-      tableColumns: () => import('./form_config1'),
-
-      handleBeforePopup(data: AnyObject) {
-        data.signInRegistrant = data.signInRegistrant || ctx.mchcEnv.user_data.firstName
-        data.signInTime = ctx.utils.formatDate(data.signInTime || undefined)
-
-        return data
-
-      }
-    }
-  }, {
-    table_helper: {
-
-    }
-  })
-
-
-
-
-
-
-
+  function handleBeforePopup(formData: AnyObject) {
+    formData.signInRegistrant = formData.signInRegistrant || ctx.mchcEnv.user_data.firstName;
+    formData.signInTime = ctx.utils.formatDate(formData.signInTime || undefined);
+    return formData;
+  }
 
   function setFormData(formData?: Partial<IModel_EarlyPregnancyCheckSurgeryType>) {
     if (formData) {
       form.setFieldsValue({
         ...formData,
+        appointmentTimeRangeText: getAppointmentTimeRangeText(formData),
       });
     }
   }
 
   useEffect(() => {
-    mchcLogger.log('xxf data', data)
+    mchcLogger.log('xxf data', data);
     if (data) {
       try {
         setTimeout(() => {
-          const v = safeExec(config?.handleBeforePopup, data) ?? data
-          setFormData(v)
+          const value = safeExec(handleBeforePopup, data) ?? data;
+          setFormData(value);
         }, 50);
       } catch (e) {
-
       }
-
     }
-
-
-    return () => { };
-  }, [data, config]);
-
-  useEffect(() => {
-
-
-  }, [])
-
-
-
+    return () => {};
+  }, [data]);
 
   return (
-    <div >
-      <Wrap>
-        <MyFormSectionForm form={form} formDescriptions={config?.tableColumns} />
-      </Wrap>
+    <div>
+      <MyFormSectionForm form={form} formDescriptions={localTableColumns} />
     </div>
   );
 };
-export default Form0;
+
+export default Form1;

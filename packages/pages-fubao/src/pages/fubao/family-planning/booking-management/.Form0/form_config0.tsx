@@ -2,8 +2,83 @@ import { form_validate } from "@lm_fe/components";
 import { rt_ctx } from "@lm_fe/env";
 import { defineFormConfig } from "@lm_fe/service";
 import { FormInstance } from "antd";
+import dayjs from "dayjs";
+import {
+  getTimeSlotRangeByValues,
+  loadAppointmentTimeSlotOptions,
+  splitOperationNameValues,
+} from "../time-slot";
 
 const ctx = rt_ctx
+let latestAppointmentTimeSlotSummary = '';
+let appointmentTimeSlotRequestSeq = 0;
+
+const timeToMinutes = (value: string) => {
+  const [hour, minute] = String(value || '').slice(0, 5).split(':').map(Number);
+  return (hour || 0) * 60 + (minute || 0);
+};
+
+const normalizeFormTime = (value: any) => {
+  if (!value) return '';
+  if (typeof value === 'string') return value === '额外增加' ? value : value.slice(0, 5);
+  const parsed = dayjs(value);
+  return parsed.isValid() ? parsed.format('HH:mm') : '';
+};
+
+export async function refreshAppointmentTimeSlotOptions(
+  form: FormInstance,
+  dateValue: any,
+  operationValue: any,
+  excludeId?: number,
+) {
+  if (!form) return;
+  const seq = ++appointmentTimeSlotRequestSeq;
+  const options = await loadAppointmentTimeSlotOptions(
+    dateValue || form.getFieldValue('appointmentDate'),
+    operationValue || form.getFieldValue('operationNameList') || form.getFieldValue('operationName'),
+    excludeId || form.getFieldValue('id'),
+  );
+  if (seq !== appointmentTimeSlotRequestSeq) return;
+  ctx.mchcEvent.emit('my_form', {
+    action: 'set_options',
+    name: 'appointmentTimeSlotValues',
+    data: options.map((item) => ({ value: item.value, label: item.label })),
+    type: 'item',
+  });
+
+  const rawSelectedValues = form.getFieldValue('appointmentTimeSlotValues');
+  const selectedValues = Array.isArray(rawSelectedValues)
+    ? rawSelectedValues
+    : String(rawSelectedValues || '').split(',').filter(Boolean);
+  if (selectedValues.length) {
+    const selectedOptions = options.filter((item) => selectedValues.includes(item.value));
+    if (selectedOptions.length) {
+      const sorted = [...selectedOptions].sort((a, b) => timeToMinutes(a.periodStart) - timeToMinutes(b.periodStart));
+      latestAppointmentTimeSlotSummary = sorted[0].isExtra
+        ? '额外增加'
+        : `${sorted[0].periodStart}-${sorted[sorted.length - 1].periodEnd}`;
+    }
+    return;
+  }
+
+  const rangeStart = normalizeFormTime(form.getFieldValue('appointmentTimeRangeStart'));
+  const rangeEnd = normalizeFormTime(form.getFieldValue('appointmentTimeRangeEnd'));
+  if (!rangeStart || !rangeEnd) return;
+  if (rangeStart === '额外增加' || rangeEnd === '额外增加') {
+    latestAppointmentTimeSlotSummary = '额外增加';
+    form.setFieldsValue({ appointmentTimeSlotValues: 'extra' });
+    return;
+  }
+  const matchedValues = options
+    .filter((item) => !item.isExtra
+      && timeToMinutes(item.periodStart) >= timeToMinutes(rangeStart)
+      && timeToMinutes(item.periodEnd) <= timeToMinutes(rangeEnd))
+    .map((item) => item.value);
+  if (matchedValues.length) {
+    latestAppointmentTimeSlotSummary = `${rangeStart}-${rangeEnd}`;
+    form.setFieldsValue({ appointmentTimeSlotValues: matchedValues.join(',') });
+  }
+}
 
 
 export default defineFormConfig(
@@ -20,6 +95,11 @@ export default defineFormConfig(
       name: "progressStatus",
       form_hidden: true,
     },
+    { label: "operationName", name: "operationName", form_hidden: true },
+    { label: "appointmentTimeRangeStart", name: "appointmentTimeRangeStart", form_hidden: true },
+    { label: "appointmentTimeRangeEnd", name: "appointmentTimeRangeEnd", form_hidden: true },
+    { label: "appointmentMorningOrAfternoon", name: "appointmentMorningOrAfternoon", form_hidden: true },
+    { label: "backfill", name: "backfill", form_hidden: true },
 
     {
 
@@ -49,9 +129,20 @@ export default defineFormConfig(
           label: '门诊号',
           disabledDeps: { progressStatus(v) { return !!v } },
           required: true,
-          inputType: 'MA',
+          inputType: 'PatientSelect',
           layout: '1/3',
-          name: 'outpatientNo'
+          name: 'outpatientNo',
+          inputProps: {
+            onPatientSelect(v, form) {
+              if (form) {
+                v.id = undefined
+                form.setFieldsValue(v)
+              }
+            },
+            PatientSelect_url: '/api/family/planning/getEarlyPregnancyCheckSurgicalTypeCPE',
+            PatientSelect_filterKey: 'outpatientNo',
+            PatientSelect_displayKey: [{ label: '门诊号', value: 'outpatientNo' }, { label: '姓名', value: 'name' },],
+          },
         },
         {
           label: '证件号码',
@@ -268,17 +359,31 @@ export default defineFormConfig(
         {
           label: '手术名称',
           disabledDeps: { progressStatus(v) { return !!v } },
-          name: 'operationName',
+          name: 'operationNameList',
           inputType: 'MS',
           layout: '1/3',
           required: true,
           inputProps: {
-            marshal: 0
-          },
-          processLocal(v: string, form: FormInstance, conf) {
-            if (!v) return
-            ctx.mchcEvent.emit('custom_msg', { type: 'ts', data: { operationName: v, schedulingDate: form.getFieldValue('appointmentDate') } })
-
+            mode: 'multiple',
+            marshal: 0,
+            popupMatchSelectWidth: false,
+          } as any,
+          processLocal(v: any, form: FormInstance, conf) {
+            const names = splitOperationNameValues(v);
+            form.setFieldsValue({
+              operationName: names.join(','),
+              appointmentTimeSlotValues: '',
+              appointmentTimeRangeStart: undefined,
+              appointmentTimeRangeEnd: undefined,
+              appointmentMorningOrAfternoon: undefined,
+            });
+            latestAppointmentTimeSlotSummary = '';
+            ctx.mchcEvent.emit('custom_msg', {
+              type: 'ts',
+              data: { operationName: names.join(','), schedulingDate: form.getFieldValue('appointmentDate') },
+            });
+            refreshAppointmentTimeSlotOptions(form, form.getFieldValue('appointmentDate'), names, form.getFieldValue('id'));
+            return names.join(',');
           },
         },
         {
@@ -294,14 +399,23 @@ export default defineFormConfig(
             if (!v || !form) return
             ctx.mchcEvent.emit('custom_msg', { type: 'ts', data: { operationName: form.getFieldValue('operationName'), schedulingDate: v } })
 
-            form.setFieldsValue({ appointmentMorningOrAfternoon: null, operationName: null })
+            form.setFieldsValue({
+              appointmentMorningOrAfternoon: null,
+              operationName: null,
+              operationNameList: '',
+              appointmentTimeSlotValues: '',
+              appointmentTimeRangeStart: undefined,
+              appointmentTimeRangeEnd: undefined,
+            })
+            latestAppointmentTimeSlotSummary = '';
+            refreshAppointmentTimeSlotOptions(form, v, [], form.getFieldValue('id'));
             const schedulingDate = ctx.utils.formatDate(v)
             ctx.request.get('/api/family/planning/getOpenSurgicalBySchedulingDate', { params: { 'schedulingDate.equals': schedulingDate }, unboxing: true }).then(res => {
               const options = ctx.utils.expect_array(res.data)
 
               ctx.mchcEvent.emit('my_form', {
                 action: 'set_options',
-                name: 'operationName',
+                name: 'operationNameList',
                 data: options.map(_ => ({ value: _, label: _ })),
                 type: 'item'
               })
@@ -340,11 +454,17 @@ export default defineFormConfig(
               return ctx.ui.OnSetRender({
                 type: 'ts',
                 render(state) {
-                  return '剩余:' + (state.total - state.reserved) + ' 已预约:' + state.reserved + ' 开放号源:' + state.total
+                  const remaining = state.remaining !== undefined ? state.remaining : (state.total - state.reserved)
+                  return '剩余:' + remaining + ' 已预约:' + state.reserved + ' 开放号源:' + state.total
                 },
                 on(event_params, set_data) {
                   if (!ctx.utils.isObject(event_params)) return
-                  const params = { 'schedulingDate.equals': ctx.utils.formatDate(event_params.schedulingDate), 'operationName.equals': event_params.operationName }
+                  const params = {
+                    'schedulingDate.equals': ctx.utils.formatDate(event_params.schedulingDate),
+                    'operationName.equals': Array.isArray(event_params.operationName)
+                      ? event_params.operationName.join(',')
+                      : event_params.operationName,
+                  }
                   ctx.request.get('/api/family/planning/getSchedulingQuota', { params, unboxing: true }).then(res => set_data(res.data))
                 },
               })
@@ -357,12 +477,47 @@ export default defineFormConfig(
           label: '时间段',
           required: true,
           disabledDeps: { progressStatus(v) { return !!v } },
-          name: 'appointmentMorningOrAfternoon',
+          name: 'appointmentTimeSlotValues',
           inputType: 'MS',
           layout: '1/3',
           inputProps: {
+            mode: 'multiple',
             marshal: 0,
-          }
+            maxTagCount: 0,
+            maxTagPlaceholder: () => latestAppointmentTimeSlotSummary,
+            popupMatchSelectWidth: false,
+          } as any,
+          processLocal(v: any, form: FormInstance) {
+            const values = Array.isArray(v)
+              ? v
+              : (typeof v === 'string' && v ? v.split(',').filter(Boolean) : []);
+            if (values.includes('extra')) {
+              latestAppointmentTimeSlotSummary = '额外增加';
+              form.setFieldsValue({
+                appointmentTimeRangeStart: '额外增加',
+                appointmentTimeRangeEnd: '额外增加',
+                appointmentMorningOrAfternoon: '上午',
+              });
+              return 'extra';
+            }
+            const range = getTimeSlotRangeByValues(values);
+            if (!range) {
+              latestAppointmentTimeSlotSummary = '';
+              form.setFieldsValue({
+                appointmentTimeRangeStart: undefined,
+                appointmentTimeRangeEnd: undefined,
+                appointmentMorningOrAfternoon: undefined,
+              });
+              return values.join(',');
+            }
+            latestAppointmentTimeSlotSummary = `${range.periodStart}-${range.periodEnd}`;
+            form.setFieldsValue({
+              appointmentTimeRangeStart: range.periodStart,
+              appointmentTimeRangeEnd: range.periodEnd,
+              appointmentMorningOrAfternoon: timeToMinutes(range.periodStart) < 12 * 60 ? '上午' : '下午',
+            });
+            return values.join(',');
+          },
         },
         {
           label: '缴费情况',
@@ -414,11 +569,22 @@ export default defineFormConfig(
           if (!form) return
           return ctx.mchcEnv.validate_form(form)
             .then(values => {
-              values.progressStatus = 2
+              values.progressStatus = values.backfill ? 3 : 2
               values.appointmentDate = ctx.utils.formatDate(values.appointmentDate)
+              values.operationName = splitOperationNameValues(values.operationNameList || values.operationName).join(',')
+              values.appointmentTimeRangeStart = normalizeFormTime(values.appointmentTimeRangeStart)
+              values.appointmentTimeRangeEnd = normalizeFormTime(values.appointmentTimeRangeEnd)
+              delete values.operationNameList
+              delete values.appointmentTimeSlotValues
               return ctx.request.post('/api/family/planning/updateAppointmentSurgery', values, {})
                 .then(r => {
-                  form.setFieldsValue(ctx.utils.get(r, 'data.data'))
+                  const saved = ctx.utils.get(r, 'data.data')
+                  if (saved) {
+                    form.setFieldsValue({
+                      ...saved,
+                      operationNameList: splitOperationNameValues(saved.operationName).join(','),
+                    })
+                  }
                 })
             })
 

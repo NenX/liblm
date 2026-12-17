@@ -53,6 +53,8 @@ export default function PAC_tracing_management(props: any) {
         <div className={styles['tracing-management-container']}>
             <Tabs
                 centered
+                destroyInactiveTabPane
+                animated={false}
                 activeKey={activeKey}
                 onChange={handleTabsChange}
                 items={[

@@ -15,7 +15,7 @@ import { IProps } from './types';
 export default function Inner(props: IProps) {
   mchcLogger.log('DoctorEnd_ImageReport', props)
 
-  const { tableData } = props;
+  const { tableData, title } = props;
 
 
 
@@ -101,6 +101,7 @@ export default function Inner(props: IProps) {
         columns={columns()}
         dataSource={tableData}
         pagination={false}
+        title={title}
       />
     </div>
   );

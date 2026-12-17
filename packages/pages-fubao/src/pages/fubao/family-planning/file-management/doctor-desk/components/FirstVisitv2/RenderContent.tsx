@@ -40,11 +40,6 @@ export function RenderContent(props: IRenderContentProps) {
         set_data_cache(data)
     }
 
-    async function handleImport(outpatientNo: string) {
-        const res = await request.get(`/api/family/planning/importCheckInspection?outpatientNO=${outpatientNo}`)
-        return res
-    }
-
     async function handleSubmit(values: any) {
         let params = await safe_async_call(config?.beforeSubmit, values)
 
@@ -59,12 +54,7 @@ export function RenderContent(props: IRenderContentProps) {
             res = await request.put('/api/family/planning/updateFamilyPlanningEarlyPregnancyCheck', params)
         } else {
             // 新建
-            const syncRes = await handleImport(values?.outpatientNo)
-            const syncData = get(syncRes, ['data', 'data']) || {}
-            res = await request.post('/api/family/planning/addFamilyPlanningEarlyPregnancyCheck', {
-                ...params,
-                earlyPregnancyCheckInspection: syncData
-            })
+            res = await request.post('/api/family/planning/addFamilyPlanningEarlyPregnancyCheck', params)
         }
         set_data_cache(get(res.data, 'data'))
         onRefresh && onRefresh()

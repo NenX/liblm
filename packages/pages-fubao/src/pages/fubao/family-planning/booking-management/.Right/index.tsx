@@ -43,7 +43,7 @@ export interface IBaseProps {
   scheduleArr: IModel_FamilyPlaningSchedulingDetails[];
   activeOperationType: Set<TOperationType>;
 }
-const tagHeight = 44;
+const tagHeight = 80;
 export default function Right(props: {
   dd: DD;
   colorList: IModel_EarlyPregnancySurgicalTemplate[];
@@ -192,30 +192,36 @@ export default function Right(props: {
       </div>
       <div
         style={{
-          height: tagHeight,
+          minHeight: tagHeight,
           // boxShadow: '-2px -2px 6px 0px #ccc',
-          lineHeight: `${tagHeight}px`,
+          padding: '8px 24px',
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          alignContent: 'center',
+          rowGap: 4,
           background: '#fff',
           zIndex: 1,
-          // padding: '2px 0',
           position: 'relative',
           overflowX: 'hidden',
           userSelect: 'none',
+          flexShrink: 0,
         }}
       >
-        <span style={{ marginLeft: 24, color: '#828C99', fontSize: 14 }}>类型：</span>
+        <span style={{ color: '#828C99', fontSize: 14 }}>类型：</span>
         {mode === 'day' && !get(dd.scheduleArr[0], 'attendanceSet') ? (
           <span style={{ color: 'rgb(130, 140, 153)' }}>暂无</span>
         ) : (
           colorList
             .filter((_) => {
-              const isOpen = getOperationNum(dd.scheduleArr[0], _.schedulingField).isOpen;
+              const isOpen = getOperationNum(dd.scheduleArr[0], _.operationName, colorList).isOpen;
               return mode === 'day' ? isOpen : true
             })
             .map((_) => {
               const isActive = activeOperationType.has(_.operationName);
 
-              const reservedData = getOperationNum(dd.scheduleArr[0], _.schedulingField);
+              const reservedData = getOperationNum(dd.scheduleArr[0], _.operationName, colorList);
               return (
                 <Tag
                   onClick={() => toggleActiveType(_.operationName)}
@@ -252,7 +258,7 @@ export default function Right(props: {
             })
         )}
       </div>
-      <div style={{ height: `calc(100% - ${headHeight}px - ${middleHeight}px - ${tagHeight}px)`, display: 'flex' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
         {mode === 'day' && <DateSelect {...baseData} />}
         {mode === 'week' && <WeekSelect {...baseData} />}
         {mode === 'month' && <MonthSelect {...baseData} />}

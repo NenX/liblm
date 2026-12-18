@@ -353,11 +353,11 @@ export default function HeaderInfoInner(props: IHeaderInfoProps) {
                             <div className={styles['small-item']}>
                                 <span className={styles['value']}>{getValue('age')}岁</span>
                             </div>
-                            <div className={styles['small-item']}>
+                            {mchcEnv.is('浙江省人民医院') ? <></> : <div className={styles['small-item']}>
                                 <span className={styles['value']}>
                                     G {getValue('g')} P {getValue('p')}
                                 </span>
-                            </div>
+                            </div>}
                             {get(headerInfo, `labourState`) ? (
                                 <>
                                     <div className={styles['small-item']}>
@@ -378,15 +378,17 @@ export default function HeaderInfoInner(props: IHeaderInfoProps) {
                                         </div>
                                     )}
 
-                                    <div className={styles['small-item']}>
+
+
+                                    {mchcEnv.is('浙江省人民医院') ? <></> : <div className={styles['small-item']}>
                                         <span className={styles['label']}>预产期:</span>
                                         <span className={styles['value']}>{getValue('edd')}</span>
-                                    </div>
+                                    </div>}
                                 </>
                             )}
 
                             <div className={styles['small-item']}>
-                                <span className={styles['label']}>就诊卡号:</span>
+                                <span className={styles['label']}>{mchcEnv.is('浙江省人民医院') ? '患者ID' : '就诊卡号'}:</span>
                                 {render_select()}
                             </div>
                             {info_addon.map((_) => {

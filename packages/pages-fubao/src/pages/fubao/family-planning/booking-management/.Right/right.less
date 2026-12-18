@@ -60,11 +60,11 @@
   }
 
   .word.operation-name {
-    margin: 14px 0 0 0;
+    margin: 0;
   }
 
   .operation-name-row {
-    padding-top: 4px;
+    padding-top: 0;
   }
 }
 
@@ -210,4 +210,19 @@
     box-shadow: 0px 0px 12px 2px #aaa;
     opacity: 1 !important;
   }
+}
+
+.date-cell:hover {
+  z-index: 10;
+}
+
+.date-cell:hover .drop-container {
+  z-index: 10;
+}
+
+.date-cell:hover .date-item {
+  height: unset;
+  overflow: visible;
+  z-index: 1;
+  box-shadow: 0px 0px 12px 2px #aaa;
 }

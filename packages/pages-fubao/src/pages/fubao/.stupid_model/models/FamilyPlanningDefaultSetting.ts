@@ -37,7 +37,15 @@ export interface IModel_FamilyPlanningDefaultSetting {
     id: number,
     reservationTime: number,
     statutoryHoliday: number,
-    statutoryHolidayRepair: number
+    statutoryHolidayRepair: number,
+    familyPlanningDefaultSettingTimeSlots?: {
+        id?: number,
+        periodStart: string,
+        periodEnd: string,
+        totalNum?: number,
+        periodType?: 'AM' | 'PM',
+        deleteFlag?: number
+    }[]
 }
 
 export const SModel_FamilyPlanningDefaultSetting = new ModelService<IModel_FamilyPlanningDefaultSetting>({

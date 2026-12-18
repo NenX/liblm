@@ -1,9 +1,19 @@
 import { Badge, Button, Col, Row, Popover } from 'antd';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { PlusOutlined, PlusCircleOutlined } from '@ant-design/icons';
 import { IBaseProps } from '.';
 import DropContainer from '../components/drop-continer';
-import { checkDisabledHalfDay, getWeekStartEnd, open_booking, getOperationNum, getResidue } from '../util';
+import {
+  checkDisabledHalfDay,
+  getAppointmentTimeRangeText,
+  getOperationNameList,
+  getWeekStartEnd,
+  isAppointmentExpired,
+  openBackfillBooking,
+  open_booking,
+  getOperationNum,
+  getResidue,
+} from '../util';
 import dayjs from 'dayjs';
 import { get, map as _map } from 'lodash';
 import { TMorningOrAfternoon } from '../type';
@@ -84,9 +94,11 @@ export default function DateSelect(props: IProps) {
                   const targetStartMoment = startDayOfWeek.clone().add(colIndex, 'day');
                   const item = realDataArr.filter((_) => _.appointmentDate.isSame(targetStartMoment, 'day'));
                   const scheduling = scheduleArr.find((_) => _.schedulingDate.isSame(targetStartMoment, 'day'));
-                  const disabled = checkDisabledHalfDay(scheduling, morningOrAfternoon);
+                  const isExpired = isAppointmentExpired(targetStartMoment, { appointmentMorningOrAfternoon: morningOrAfternoon });
+                  const disabled = checkDisabledHalfDay(scheduling, morningOrAfternoon) && !isExpired;
                   const isToday = targetStartMoment.isSame(dayjs(), 'day');
                   const residueObj = getResidue(activeOperationType, scheduling);
+                  const addButtonLabel = isExpired ? '补录' : '添加';
 
                   return (
                     <td
@@ -110,7 +122,7 @@ export default function DateSelect(props: IProps) {
 
                             return (
                               <div
-                                className="hover-shadow"
+                                className="hover-shadow appointment-card"
                                 onClick={() =>
                                   open_booking(targetStartMoment, morningOrAfternoon, data, () => {
                                     dd.initData();
@@ -136,10 +148,17 @@ export default function DateSelect(props: IProps) {
                                     </span>
                                   </Col>
                                   <Col>
-                                    <span style={{ fontSize: 12, color: textColor }}>{data.operationName}</span>
+                                    <span style={{ fontSize: 12, color: textColor }}>
+                                      {getAppointmentTimeRangeText(data)}
+                                    </span>
+                                    {getOperationNameList(data.operationName).map((operationName: string) => (
+                                      <span key={operationName} style={{ fontSize: 12, color: textColor, display: 'block' }}>
+                                        {operationName}
+                                      </span>
+                                    ))}
                                   </Col>
                                 </Row>
-                              </div>
+                                                              </div>
                             );
                           }) || null}
                           {get(residueObj, 'isOpen') && Object.keys(residueObj).length > 1 ? (
@@ -157,14 +176,24 @@ export default function DateSelect(props: IProps) {
                                   bottom: 0,
                                 }}
                                 onClick={() =>
-                                  open_booking(targetStartMoment, morningOrAfternoon, {}, () => {
-                                    dd.initData();
-                                    dd.getStatistic();
-                                    dd.getBetweenList();
-                                  })
+                                  isExpired
+                                    ? openBackfillBooking(
+                                        targetStartMoment,
+                                        { appointmentMorningOrAfternoon: morningOrAfternoon },
+                                        () => {
+                                          dd.initData();
+                                          dd.getStatistic();
+                                          dd.getBetweenList();
+                                        },
+                                      )
+                                    : open_booking(targetStartMoment, morningOrAfternoon, {}, () => {
+                                        dd.initData();
+                                        dd.getStatistic();
+                                        dd.getBetweenList();
+                                      })
                                 }
                               >
-                                添加
+                                {addButtonLabel}
                               </Button>
                             </Popover>
                           ) : (
@@ -185,14 +214,24 @@ export default function DateSelect(props: IProps) {
                                 !get(residueObj, 'isOpen')
                                   ? () => {}
                                   : () =>
-                                      open_booking(targetStartMoment, morningOrAfternoon, {}, () => {
-                                        dd.initData();
-                                        dd.getStatistic();
-                                        dd.getBetweenList();
-                                      })
+                                      isExpired
+                                        ? openBackfillBooking(
+                                            targetStartMoment,
+                                            { appointmentMorningOrAfternoon: morningOrAfternoon },
+                                            () => {
+                                              dd.initData();
+                                              dd.getStatistic();
+                                              dd.getBetweenList();
+                                            },
+                                          )
+                                        : open_booking(targetStartMoment, morningOrAfternoon, {}, () => {
+                                            dd.initData();
+                                            dd.getStatistic();
+                                            dd.getBetweenList();
+                                          })
                               }
                             >
-                              添加
+                              {addButtonLabel}
                             </Button>
                           )}
                         </div>

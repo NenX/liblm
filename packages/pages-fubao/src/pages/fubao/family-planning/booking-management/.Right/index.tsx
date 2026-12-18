@@ -1,4 +1,4 @@
-import { LeftOutlined, RightOutlined, SyncOutlined } from '@ant-design/icons';
+import { LeftOutlined, PrinterOutlined, RightOutlined, SyncOutlined } from '@ant-design/icons';
 import { DatePicker_L } from '@lm_fe/components';
 import { Button, Divider, Tag } from 'antd';
 import { get } from 'lodash';
@@ -16,7 +16,9 @@ import { DD } from '../DD';
 import { IBooking, TabType, TOperationType } from '../type';
 import {
   findOperationColor,
-  getOperationNum
+  getOperationNameList,
+  getOperationNum,
+  printDailyAppointmentList,
 } from '../util';
 import DateSelect from './DateSelect';
 import MonthSelect from './MonthSelect';
@@ -41,7 +43,7 @@ export interface IBaseProps {
   scheduleArr: IModel_FamilyPlaningSchedulingDetails[];
   activeOperationType: Set<TOperationType>;
 }
-const tagHeight = 44;
+const tagHeight = 80;
 export default function Right(props: {
   dd: DD;
   colorList: IModel_EarlyPregnancySurgicalTemplate[];
@@ -57,9 +59,11 @@ export default function Right(props: {
   const [statisticData, setStatisticData] =
     useState<{ appointmentNum: number; completeNum: number; signNum: number; timeout: number }>();
 
-  function findColor2(type: TOperationType) {
-    if (!activeOperationType.size) return findOperationColor(colorList, type);
-    return activeOperationType.has(type) ? findOperationColor(colorList, type) : ['transparent', '#ddd', '#ccc'];
+  function findColor2(type: TOperationType | any) {
+    const operationNames = getOperationNameList(type);
+    if (!activeOperationType.size) return findOperationColor(colorList, operationNames[0] || type);
+    const visible = operationNames.some((name) => activeOperationType.has(name as TOperationType));
+    return visible ? findOperationColor(colorList, operationNames[0] || type) : ['transparent', '#ddd', '#ccc'];
   }
 
   const baseData: IBaseProps = {
@@ -98,12 +102,10 @@ export default function Right(props: {
   }, []);
 
   function next() {
-    const target = selectedDate.clone().add(1, mode);
-    setSelectedDate(target);
+    setSelectedDate(selectedDate.clone().add(1, mode));
   }
   function pre() {
-    const target = selectedDate.clone().subtract(1, mode);
-    setSelectedDate(target);
+    setSelectedDate(selectedDate.clone().subtract(1, mode));
   }
   function toggleActiveType(type: TOperationType) {
     const isActive = activeOperationType.has(type);
@@ -137,7 +139,7 @@ export default function Right(props: {
           <Button style={{ color: '#979797' }} size="small" type="text" icon={<LeftOutlined />} onClick={pre} />
           <DatePicker_L
             value={selectedDate}
-            onChange={(v) => v && setSelectedDate(v)}
+            onChange={(v) => v && setSelectedDate(v as Dayjs)}
             picker={mode === 'day' ? 'date' : mode}
             bordered={false}
             style={{ width: 110 }}
@@ -150,6 +152,16 @@ export default function Right(props: {
             title="刷新数据"
             icon={<SyncOutlined />}
           />
+          {mode === 'day' && (
+            <Button
+              type="text"
+              style={{ color: '#314BD2', marginLeft: 8 }}
+              icon={<PrinterOutlined />}
+              onClick={() => printDailyAppointmentList(selectedDate, bookingData)}
+            >
+              打印
+            </Button>
+          )}
         </div>
         <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}>
           <Button.Group style={{}}>
@@ -180,30 +192,36 @@ export default function Right(props: {
       </div>
       <div
         style={{
-          height: tagHeight,
+          minHeight: tagHeight,
           // boxShadow: '-2px -2px 6px 0px #ccc',
-          lineHeight: `${tagHeight}px`,
+          padding: '8px 24px',
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          alignContent: 'center',
+          rowGap: 4,
           background: '#fff',
           zIndex: 1,
-          // padding: '2px 0',
           position: 'relative',
           overflowX: 'hidden',
           userSelect: 'none',
+          flexShrink: 0,
         }}
       >
-        <span style={{ marginLeft: 24, color: '#828C99', fontSize: 14 }}>类型：</span>
+        <span style={{ color: '#828C99', fontSize: 14 }}>类型：</span>
         {mode === 'day' && !get(dd.scheduleArr[0], 'attendanceSet') ? (
           <span style={{ color: 'rgb(130, 140, 153)' }}>暂无</span>
         ) : (
           colorList
             .filter((_) => {
-              const isOpen = getOperationNum(dd.scheduleArr[0], _.schedulingField).isOpen;
+              const isOpen = getOperationNum(dd.scheduleArr[0], _.operationName, colorList).isOpen;
               return mode === 'day' ? isOpen : true
             })
             .map((_) => {
               const isActive = activeOperationType.has(_.operationName);
 
-              const reservedData = getOperationNum(dd.scheduleArr[0], _.schedulingField);
+              const reservedData = getOperationNum(dd.scheduleArr[0], _.operationName, colorList);
               return (
                 <Tag
                   onClick={() => toggleActiveType(_.operationName)}
@@ -240,7 +258,7 @@ export default function Right(props: {
             })
         )}
       </div>
-      <div style={{ height: `calc(100% - ${headHeight}px - ${middleHeight}px - ${tagHeight}px)`, display: 'flex' }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
         {mode === 'day' && <DateSelect {...baseData} />}
         {mode === 'week' && <WeekSelect {...baseData} />}
         {mode === 'month' && <MonthSelect {...baseData} />}

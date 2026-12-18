@@ -11,7 +11,7 @@ import {
   stupidEnums,
 } from '../../.stupid_model';
 import { ATTENDANCE_MAP, OPERATION_ARR, OPERATION_NAME_MAP } from './constant';
-import { TabType, TAttendanceType, TMorningOrAfternoon, TOperationType } from './type';
+import { IBooking, TabType, TAttendanceType, TMorningOrAfternoon, TOperationType } from './type';
 
 import { BookingModalNew } from '../../.StupidModal/modals/family_planning/BookingModal/index';
 import { mchcModal__ } from '@lm_fe/pages';
@@ -22,6 +22,156 @@ export function handleIsBefore(date: Dayjs) {
   const today = dayjs();
   const isBefore = dayjs(formatDate(date)).diff(dayjs(formatDate(today)), 'days');
   return isBefore;
+}
+
+export function getOperationNameList(operationName: any): string[] {
+  if (Array.isArray(operationName)) {
+    return operationName.map((item) => String(item).trim()).filter(Boolean);
+  }
+  return String(operationName || '').split(/[,，]/).map((item) => item.trim()).filter(Boolean);
+}
+
+function normalizeRangeTime(value: any) {
+  if (!value) return '';
+  if (typeof value === 'string') {
+    if (value.includes('额外增加')) return '额外增加';
+    const matched = value.match(/^(\d{1,2}):(\d{2})/);
+    return matched ? `${matched[1].padStart(2, '0')}:${matched[2]}` : value;
+  }
+  const parsed = dayjs(value);
+  return parsed.isValid() ? parsed.format('HH:mm') : '';
+}
+
+export function getAppointmentTimeRangeText(data?: Partial<IModel_EarlyPregnancyCheckSurgeryType>): string {
+  if (!data) return '';
+  const rawStart = (data as any)._appointmentTimeRangeStart ?? data.appointmentTimeRangeStart;
+  const rawEnd = (data as any)._appointmentTimeRangeEnd ?? data.appointmentTimeRangeEnd;
+  const start = normalizeRangeTime(rawStart);
+  const end = normalizeRangeTime(rawEnd);
+  if (start && end) {
+    return start === end ? start : `${start}-${end}`;
+  }
+  return data.appointmentMorningOrAfternoon || '';
+}
+
+export function isAppointmentExpired(date: Dayjs, data?: Partial<IModel_EarlyPregnancyCheckSurgeryType>) {
+  if (!date || !date.isValid()) return false;
+  const now = dayjs();
+  if (date.isBefore(now, 'day')) return true;
+  if (date.isAfter(now, 'day')) return false;
+  const rawEnd = (data as any)?._appointmentTimeRangeEnd ?? data?.appointmentTimeRangeEnd;
+  const end = normalizeRangeTime(rawEnd);
+  if (end && end !== '额外增加') {
+    return now.isAfter(dayjs(`${date.format('YYYY-MM-DD')} ${end}:00`));
+  }
+  if (data?.appointmentMorningOrAfternoon === '上午') return now.hour() >= 12;
+  if (data?.appointmentMorningOrAfternoon === '下午') return now.hour() >= 18;
+  return false;
+}
+
+export function openBackfillBooking(
+  appointmentDate: Dayjs,
+  data: Partial<IModel_EarlyPregnancyCheckSurgeryType> = {},
+  onClose = () => {},
+) {
+  let morningOrAfternoon = data.appointmentMorningOrAfternoon as TMorningOrAfternoon | undefined;
+  if (!morningOrAfternoon) {
+    const range = getAppointmentTimeRangeText(data);
+    const start = range && range !== '额外增加' ? Number(range.slice(0, 2)) : NaN;
+    morningOrAfternoon = start < 12 ? '上午' : '下午';
+  }
+  return open_预约_Modal(appointmentDate, morningOrAfternoon, { ...data, backfill: true }, onClose);
+}
+
+function getAppointmentTimeSortValue(data?: Partial<IModel_EarlyPregnancyCheckSurgeryType>) {
+  const rawStart = (data as any)?._appointmentTimeRangeStart ?? data?.appointmentTimeRangeStart;
+  const value = normalizeRangeTime(rawStart);
+  if (value === '额外增加') return '99:99';
+  if (value) return value;
+  if (data?.appointmentMorningOrAfternoon === '上午') return '00:00';
+  if (data?.appointmentMorningOrAfternoon === '下午') return '12:00';
+  return '99:99';
+}
+
+export function sortBookingData<T extends { data?: any; appointmentDate?: Dayjs }>(bookings: T[]): T[] {
+  return [...bookings].sort((left, right) => {
+    const dateDiff = Number(left.appointmentDate?.valueOf?.() || 0) - Number(right.appointmentDate?.valueOf?.() || 0);
+    if (dateDiff !== 0) return dateDiff;
+    const timeDiff = getAppointmentTimeSortValue(left.data).localeCompare(getAppointmentTimeSortValue(right.data));
+    if (timeDiff !== 0) return timeDiff;
+    const leftCreated = String((left.data as any).appointmentTime || (left.data as any).createdDate || '');
+    const rightCreated = String((right.data as any).appointmentTime || (right.data as any).createdDate || '');
+    const createdDiff = leftCreated.localeCompare(rightCreated);
+    if (createdDiff !== 0) return createdDiff;
+    return Number((left.data as any).id || 0) - Number((right.data as any).id || 0);
+  });
+}
+
+function escapePrintHtml(value: any) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+const appointmentStatusText: { [x: number]: string } = {
+  0: '超时',
+  1: '待预约',
+  2: '待签到',
+  3: '已签到',
+  4: '已完成',
+};
+
+export function printDailyAppointmentList(date: Dayjs, bookings: IBooking[]) {
+  const dayBookings = sortBookingData(bookings.filter((item) => item.appointmentDate?.isSame(date, 'day')));
+  const rows = dayBookings.map((item, index) => {
+    const data: any = item.data || {};
+    return `<tr>
+      <td>${index + 1}</td>
+      <td>${escapePrintHtml(getAppointmentTimeRangeText(data))}</td>
+      <td>${escapePrintHtml(data.name)}</td>
+      <td>${escapePrintHtml(data.telephone)}</td>
+      <td>${escapePrintHtml(getOperationNameList(data.operationName).join('、'))}</td>
+      <td>${escapePrintHtml(appointmentStatusText[data.progressStatus] || '')}</td>
+    </tr>`;
+  }).join('');
+  const html = `<!doctype html><html><head><meta charset="utf-8" /><title>${date.format('YYYY-MM-DD')} 预约清单</title>
+    <style>
+      body { font-family: "Microsoft YaHei", Arial, sans-serif; padding: 24px; color: #222; }
+      h1 { text-align: center; font-size: 24px; margin-bottom: 20px; }
+      table { width: 100%; border-collapse: collapse; font-size: 14px; }
+      th, td { border: 1px solid #888; padding: 8px; text-align: center; }
+      th { background: #f2f2f2; }
+    </style></head>
+    <body>
+      <h1>${date.format('YYYY年MM月DD日')} 预约清单</h1>
+      <table>
+        <thead><tr><th>序号</th><th>预约时间段</th><th>姓名</th><th>联系电话</th><th>预约项目</th><th>状态</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="6">当天暂无预约</td></tr>'}</tbody>
+      </table>
+    </body></html>`;
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+  const printWindow = iframe.contentWindow;
+  if (!printWindow) {
+    document.body.removeChild(iframe);
+    return;
+  }
+  printWindow.document.open();
+  printWindow.document.write(html);
+  printWindow.document.close();
+  setTimeout(() => {
+    printWindow.focus();
+    printWindow.print();
+    setTimeout(() => document.body.removeChild(iframe), 1000);
+  }, 100);
 }
 
 export function getResidue(
@@ -185,8 +335,9 @@ export function getTimeFrame(mode: TabType, selectMoment: Dayjs) {
   return { start, end };
 }
 
-export function findOperationColor(colorList: IModel_EarlyPregnancySurgicalTemplate[], operationName?: TOperationType) {
-  const target = colorList.find((_) => _.operationName === operationName) || colorList[0];
+export function findOperationColor(colorList: IModel_EarlyPregnancySurgicalTemplate[], operationName?: TOperationType | any) {
+  const names = getOperationNameList(operationName);
+  const target = colorList.find((_) => names.includes(_.operationName)) || colorList[0];
   return target ? [target.backgroundColor, target.fontColor] : ['#fff', '#000'];
 }
 

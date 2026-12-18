@@ -16,6 +16,7 @@ import AppointModal from './AppointModal'
 import styles from './index.module.less'
 
 export default function FamilyPlanning_FileManagement_DoctorDesk_FC(props: any) {
+    const { autoSyncReport } = props
     const id = props.id ?? getSearchParamsValue('id')
     const basicInfo = SLocal_State.getUserData()
     const surgicalRecordId = getSearchParamsValue('surgicalRecordId')
@@ -38,9 +39,18 @@ export default function FamilyPlanning_FileManagement_DoctorDesk_FC(props: any) 
             }
             setData(data)
             setDomain(get(res, 'data'))
+
+            // 进入医生工作台时异步同步报告，不阻塞页面渲染
+            if (autoSyncReport && id && data) {
+                request
+                    .post('/api/syncReport', { ...data, fubao: true }, { showMsg: false })
+                    .catch((error: any) => {
+                        console.error('syncReport error', error)
+                    })
+            }
         })()
         return () => {}
-    }, [id])
+    }, [id, autoSyncReport])
     async function handleClickTab(key: any) {
         const login = SLocal_State.userData?.login
         if (key === 'cqzd') {

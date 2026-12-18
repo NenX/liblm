@@ -19,12 +19,25 @@
     }
 
     .highrisk-sign {
+        position: 'relative' ;
+
         &-header {
         }
 
         &-content {
             height: 400px;
             overflow: auto;
+        }
+
+        .content-area {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            display: inline-block;
+            width: 300px;
+            float: right;
+            height: 400px;
+            background-color: #fcfcfc;
         }
 
         :global(.ant-row) {

@@ -9,7 +9,9 @@ export default defineFormConfig([
         key: 'outpatientNo',
         label: '门诊号',
         inputType: 'input',
+        align: 'left',
         layout: '1/3',
+        width: 108
     },
     {
         key: 'name',
@@ -18,6 +20,8 @@ export default defineFormConfig([
         required: true,
         inputProps: { placeholder: '请输入姓名' },
         layout: '1/3',
+        align: 'left',
+        width: 86
     },
     {
         key: 'age',
@@ -25,6 +29,7 @@ export default defineFormConfig([
         inputType: 'input_number',
         rules: [{ required: true, message: '年龄是必填项' }],
         layout: '1/3',
+        width: 68
     },
     {
         key: 'telephone',
@@ -37,31 +42,36 @@ export default defineFormConfig([
         ],
         inputProps: { placeholder: '请输入手机号码' },
         layout: '1/3',
+        align: 'left',
+        width: 108
     },
     {
         key: 'surgeryDate',
         label: '手术日期',
-        hidden: true,
+        hidden: false,
         inputType: 'single_date_picker',
         rules: [{ required: true, message: '手术日期是必填项' }],
         inputProps: { placeholder: '请输入手术日期', maxDate: 'now' },
         layout: '1/3',
+        width: 86
     },
     {
         key: 'surgeryType',
         label: '手术类型',
-        inputType: 'MS',
+        inputType: 'MA',
         layout: '1/3',
-        inputProps: {
-            options: [
-                { label: '首次随访', value: '0' },
-                { label: '1个月随访', value: '1' },
-                { label: '3个月随访', value: '3' },
-                { label: '6个月随访', value: '6' },
-                { label: '12个月随访', value: '12' },
-                { label: '全部', value: '' },
-            ],
-        },
+        align: 'left',
+        width: 256,
+        // inputProps: {
+        //     options: [
+        //         { label: '首次随访', value: '0' },
+        //         { label: '1个月随访', value: '1' },
+        //         { label: '3个月随访', value: '3' },
+        //         { label: '6个月随访', value: '6' },
+        //         { label: '12个月随访', value: '12' },
+        //         { label: '全部', value: '' },
+        //     ],
+        // },
     },
     {
         key: 'surgeryDoctor',
@@ -69,12 +79,16 @@ export default defineFormConfig([
         inputType: 'input',
         rules: [{ required: true, message: '手术医生是必填项' }],
         layout: '1/3',
+        align: 'left',
+        width: 86
     },
     {
         key: 'followUpType',
         label: '待随访类型',
         inputType: 'MS',
         layout: '1/3',
+        align: 'left',
+        width: 128,
         inputProps: {
             options: [
                 { label: '首次随访', value: '0' },
@@ -90,6 +104,7 @@ export default defineFormConfig([
         key: 'actionsss',
         label: '操作',
         layout: '1/1',
+        width: 68,
         render: (text, record) => {
             return (
                 <ctx.ui.Space>

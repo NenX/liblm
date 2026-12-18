@@ -1,6 +1,8 @@
 import { defineFormConfig } from '@lm_fe/service'
-import { get } from 'lodash'
-import React from 'react'
+import { rt_ctx } from "@lm_fe/env";
+
+const ctx = rt_ctx
+const React = ctx.React
 
 export default defineFormConfig([
     {
@@ -8,6 +10,8 @@ export default defineFormConfig([
         label: '门诊号',
         inputType: 'input',
         layout: '1/3',
+        align: 'left',
+        width: 86
     },
     {
         key: 'name',
@@ -16,6 +20,8 @@ export default defineFormConfig([
         required: true,
         inputProps: { placeholder: '请输入姓名' },
         layout: '1/3',
+        align: 'left',
+        width: 86
     },
     {
         key: 'age',
@@ -23,11 +29,14 @@ export default defineFormConfig([
         inputType: 'input_number',
         rules: [{ required: true, message: '年龄是必填项' }],
         layout: '1/3',
+        align: 'left',
+        width: 56
     },
     {
         key: 'telephone',
         label: '手机号码',
         inputType: 'input',
+        align: 'left',
         rules: [
             { required: true, message: '手机号码是必填项' },
             { type: 'string', min: 11, message: '请输入11位手机号码' },
@@ -35,6 +44,7 @@ export default defineFormConfig([
         ],
         inputProps: { placeholder: '请输入手机号码' },
         layout: '1/3',
+        width: 96
     },
     {
         key: 'surgeryDate',
@@ -44,12 +54,16 @@ export default defineFormConfig([
         rules: [{ required: true, message: '手术日期是必填项' }],
         inputProps: { placeholder: '请输入手术日期', maxDate: 'now' },
         layout: '1/3',
+        align: 'left',
+        width: 86
     },
     {
         key: 'surgeryType',
         label: '手术类型',
         inputType: 'normal_select',
         layout: '1/3',
+        align: 'left',
+        width: 256
     },
     {
         key: 'surgeryDoctor',
@@ -57,51 +71,80 @@ export default defineFormConfig([
         inputType: 'input',
         rules: [{ required: true, message: '手术医生是必填项' }],
         layout: '1/3',
+        align: 'left',
+        width: 86
     },
+    // {
+    //     key: 'followUpType',
+    //     label: '随访类型',
+    //     inputType: 'normal_select',
+    //     layout: '1/3',
+    //     render: (text: any, record: any) => {
+    //         return get(record, ['earlyPregnancyCheckPacTrackingFollowUpRecordVMS', '0', 'followUpType'], '')
+    //     }
+    // },
     {
         key: 'followUpType',
         label: '随访类型',
-        inputType: 'normal_select',
+        inputType: 'MS',
         layout: '1/3',
-        render: (text: any, record: any) => {
-            return get(record, ['earlyPregnancyCheckPacTrackingFollowUpRecordVMS', '0', 'followUpType'], '')
-        }
+        align: 'left',
+        width: 128,
+        inputProps: {
+            options: [
+                { label: '首次随访', value: '0' },
+                { label: '1个月随访', value: '1' },
+                { label: '3个月随访', value: '3' },
+                { label: '6个月随访', value: '6' },
+                { label: '12个月随访', value: '12' },
+                { label: '全部', value: '' },
+            ],
+        },
     },
     {
         key: 'followUpWay',
         label: '随访方式',
         inputType: 'normal_select',
         layout: '1/3',
-        render: (text: any, record: any) => {
-            return get(record, ['earlyPregnancyCheckPacTrackingFollowUpRecordVMS', '0', 'followUpWay'], '')
-        }
+        width: 68
     },
     {
         key: 'followUpSituation',
         label: '随访情况',
         inputType: 'input',
         layout: '1/3',
-        render: (text: any, record: any) => {
-            let _text = get(record, ['earlyPregnancyCheckPacTrackingFollowUpRecordVMS', '0', 'followUpSituation'], '')
-            if (_text === '正常') {
-                return <span style={{ color: '#21AC8D' }}>{_text}</span>
-            } else {
-                return <span style={{ color: '#FD617F' }}>{_text}</span>
-            }
-        },
+        width: 86
     },
     {
         label: '随访时间',
         key: 'followUpDate',
-        render: (text: any, record: any) => {
-            return get(record, ['earlyPregnancyCheckPacTrackingFollowUpRecordVMS', '0', 'followUpDate'], '')
-        },
+        width: 86,
+        align: 'left',
     },
     {
         label: '随访人',
         key: 'followUpPerson',
-        render: (text: any, record: any) => {
-            return get(record, ['earlyPregnancyCheckPacTrackingFollowUpRecordVMS', '0', 'followUpPerson'], '')
+        width: 86,
+        align: 'left',
+    },
+    {
+        key: 'actionsss',
+        label: '操作',
+        layout: '1/1',
+        width: 68,
+        render: (text, record) => {
+            return (
+                <ctx.ui.Space>
+                    <ctx.ui.Button
+                        size="small"
+                        type="link"
+                        onClick={() => ctx.props.handleShowModal(record, ctx.props.handleSearch)}
+                    >
+                        随访
+                    </ctx.ui.Button>
+
+                </ctx.ui.Space>
+            )
         },
     },
 ])

@@ -82,7 +82,7 @@ export default (props: IProps) => {
                                     </div>
                                 </React.Fragment>
                             ) : (
-                                <div className="with-input-null" style={{ height: '24.6px' }}></div>
+                                <div className="with-input-null" style={{ height: '24px' }}></div>
                             )}
                         </div>
                     </React.Fragment>

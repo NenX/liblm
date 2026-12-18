@@ -381,8 +381,16 @@ export function HighriskSign_高危因素管理(props: IProps) {
                     </Col>
                 </Row>
             </div>
+            {/* <div style={{ height: '400px', position: 'relative' }}>
+
+            </div> */}
             {/* style={{ overflow: 'hidden' }} */}
-            <div className={styles['highrisk-sign-content']}>{renderhiskTree()}</div>
+            <div className={styles['highrisk-sign-content']} style={{ marginRight: mchcEnv.is('浙江省人民医院') ? 312 : 0}}>
+                {renderhiskTree()}
+            </div>
+            {mchcEnv.is('浙江省人民医院') ? <div className={styles['content-area']}>
+                <Input.TextArea style={{ height: '100%' }} placeholder="备忘录..." />
+            </div> : <></>}
         </div>
     )
 }

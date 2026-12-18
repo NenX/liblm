@@ -1,50 +1,49 @@
-import React from 'react';
-import { FormSection, FormSectionForm } from '@lm_fe/components_m';
-import getConfig from './config';
-import { 孕产史_config } from '../../../../nurse-end/archival-information/form/孕产史';
+import { FormSectionForm } from '@lm_fe/components_m'
+import { mchcEvent, mchcUtils } from '@lm_fe/env'
+import { BF_Wrap2 } from '@lm_fe/pages'
+import { SMchc_Doctor } from '@lm_fe/service'
+import React, { useEffect } from 'react'
 import { IInitial_Tab_props } from '../../types'
-import { SMchc_Doctor } from '@lm_fe/service';
-import { useEffect } from 'react';
-import { mchcEvent, mchcUtils } from '@lm_fe/env';
 
 export default function JWS(props: IInitial_Tab_props) {
-  const { active, form, disabled_save } = props
-  const config = 孕产史_config()
-  const pregnancyId = mchcUtils.single_id()
+    const { form, active, set_disabled_save, disabled_save } = props
 
+    const pregnancyId = mchcUtils.single_id()
 
-  useEffect(() => {
+    const { Wrap, config } = BF_Wrap2(
+        { default_conf: { title: '门诊-孕产史', tableColumns: () => import('./config') } },
+        { ...props },
+    )
 
-    if (active) {
-      SMchc_Doctor.getPregnacymh(pregnancyId)
-        .then(v => {
-          form.setFieldsValue(v)
-        })
-    }
+    useEffect(() => {
+        if (active) {
+            SMchc_Doctor.getPregnacymh(pregnancyId).then((v) => {
+              set_disabled_save?.(v.isBanned)
+                form.setFieldsValue(v)
+            })
+        }
 
+        return () => {}
+    }, [active])
 
-    return () => { }
-  }, [active])
-
-
-  return <FormSectionForm
-    disableAll={disabled_save}
-
-    onValuesChange={(changedValues) => {
-
-
-    }}
-    onFinish={(v) => {
-      SMchc_Doctor.updatePregnacymh(v).then((data) => {
-        form.setFieldsValue(data)
-        mchcEvent.emit('outpatient', { type: '刷新头部' })
-      })
-    }}
-    formDescriptions={[...config.children!, { name: 'id', form_hidden: true }]} form={form} />
+    return (
+        <Wrap>
+            <FormSectionForm
+                disableAll={disabled_save}
+                bf_config={config}
+                onValuesChange={(changedValues) => {}}
+                onFinish={(v) => {
+                    SMchc_Doctor.updatePregnacymh(v).then((data) => {
+                        form.setFieldsValue(data)
+                        mchcEvent.emit('outpatient', { type: '刷新头部' })
+                    })
+                }}
+                form={form}
+            />
+        </Wrap>
+    )
 }
 Object.assign(JWS, {
-  Title: '孕产史',
-  Config: 孕产史_config().children,
-  ClassName: 'yi-ban-bing-shi label-width6',
-  tmp: true
+    Title: '孕产史',
+    tmp: true,
 })

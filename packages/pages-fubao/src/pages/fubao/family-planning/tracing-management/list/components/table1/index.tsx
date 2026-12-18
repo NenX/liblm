@@ -1,14 +1,11 @@
-import { fubaoHistoryPush, OkButton } from '@lm_fe/components_m'
-import { AnyObject, formatRangeDate, fubaoRequest as request, safe_async_call } from '@lm_fe/utils'
-import { Form, message, Space } from 'antd'
-import { get } from 'lodash'
-import React, { useState, useEffect } from 'react'
+import { Form } from 'antd'
+import React, { useEffect } from 'react'
 
-import { mchcEnv, mchcEvent, mchcUtils } from '@lm_fe/env'
-import { BF_Wrap2, IdNOButton, MyBaseList, mchcModal__ } from '@lm_fe/pages'
+import { mchcEnv, mchcEvent } from '@lm_fe/env'
+import { BF_Wrap2, MyBaseList, mchcModal__ } from '@lm_fe/pages'
 import { ModelService } from '@lm_fe/service'
+import { AnyObject, formatRangeDate, fubaoRequest as request, safe_async_call } from '@lm_fe/utils'
 import { load_form_config } from './form_config/Form'
-import ModalForm from './components/ModalForm'
 
 const s = new ModelService({
     n: 'EarlyPregnancyCheckPacTrackingFileToday',
@@ -56,15 +53,19 @@ export default function PAC_tracing_management_waiting(props: any) {
             modal_data: {
                 bf_conf: {
                     title: 'PAC追踪-随访',
-                    tableColumns: () => import('./form_config_随访')
+                    tableColumns: () => import('./form_config_随访'),
                 },
                 async getInitialData() {
-                    const res = await request.get('api/family/planning/getEarlyPregnancyCheckPacTrackingFileById', { params: { 'id.equals': record.id } })
+                    const res = await request.get('api/family/planning/getEarlyPregnancyCheckPacTrackingFileById', {
+                        params: { 'id.equals': record.id },
+                    })
                     return res.data?.data
                 },
                 async onSubmit(data) {
                     let fn = data.id ? request.put : request.post
-                    let fuck_url = data.id ? 'updateEarlyPregnancyCheckPacTrackingFile' : 'addEarlyPregnancyCheckPacTrackingFile'
+                    let fuck_url = data.id
+                        ? 'updateEarlyPregnancyCheckPacTrackingFile'
+                        : 'addEarlyPregnancyCheckPacTrackingFile'
                     await fn(`/api/family/planning/${fuck_url}`, data, { successText: '操作成功', ignore_usr: true })
 
                     safe_async_call(handleSearch)
@@ -73,8 +74,6 @@ export default function PAC_tracing_management_waiting(props: any) {
         })
     }
 
-
-
     return (
         <Wrap>
             <MyBaseList
@@ -82,7 +81,7 @@ export default function PAC_tracing_management_waiting(props: any) {
                 modalFormConfig={{
                     modal_data: {
                         // form: modal_form,
-                        onValuesChange(changedValues, values, form) { },
+                        onValuesChange(changedValues, values, form) {},
                     },
                 }}
                 customModelService={s}
@@ -98,7 +97,7 @@ export default function PAC_tracing_management_waiting(props: any) {
                 baseTitle="今日待随访"
                 showAdd={false}
                 showAction={false}
-                handleDoubleClickRow={() => { }}
+                handleDoubleClickRow={() => {}}
                 // needChecked
                 // ActionAddonBefore={({ handleSearch, rowData }) => {
                 //     return (

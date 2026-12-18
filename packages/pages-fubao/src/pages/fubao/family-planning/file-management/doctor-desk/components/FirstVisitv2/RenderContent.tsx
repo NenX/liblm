@@ -1,8 +1,8 @@
 import { BaseEditPanelFormFC } from '@lm_fe/components_m'
 import { mchcModal__ } from '@lm_fe/pages'
-import { IMchc_TableConfig } from '@lm_fe/service'
+import { IMchc_TableConfig, SLocal_State } from '@lm_fe/service'
 import { AnyObject, request, safe_async_call } from '@lm_fe/utils'
-import { Form } from 'antd'
+import { Form, message } from 'antd'
 import { get } from 'lodash'
 import React, { useEffect, useState } from 'react'
 export interface IRenderContentProps {
@@ -51,6 +51,13 @@ export function RenderContent(props: IRenderContentProps) {
         let res: AnyObject
         if (get(values, 'id')) {
             // 修改
+            // 非接诊医生本人不可修改保存病历 earlyPregnancyCheckDiagnosisAndTreatment.diagnoseDoctor
+            // 登录医生
+            const loginDoctor = SLocal_State.getUserData()?.firstName
+            const diagnoseDoctor = get(data_cache, 'earlyPregnancyCheckDiagnosisAndTreatment.diagnoseDoctor')
+            if (loginDoctor !== diagnoseDoctor) {
+                return message.error('非接诊医生本人不可修改保存病历！')
+            }
             res = await request.put('/api/family/planning/updateFamilyPlanningEarlyPregnancyCheck', params)
         } else {
             // 新建

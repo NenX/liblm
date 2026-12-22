@@ -28,8 +28,8 @@ function Search_Render({ conf_item, form, loading, onFinish }: { conf_item: IDyn
   const { searchConfig, hide_search } = conf_item
   const initial_values = useMemo(() => safeExec(conf_item.initialSearchValue) ?? {}, [conf_item.initialSearchValue])
   if (!searchConfig || isEmpty(searchConfig) || hide_search) return null
-  return <div style={{ display: 'flex', justifyContent: 'flex-end', width: '100%' }}>
-    <Form size="small" onFinish={onFinish} initialValues={initial_values} form={form} layout="inline" style={{ display: 'flex', gap: '4px 0', marginBottom: 2 }} >
+  return <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', width: '100%', minWidth: 0 }}>
+    <Form size="small" onFinish={onFinish} initialValues={initial_values} form={form} layout="inline" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: '4px 4px', marginBottom: 2, minWidth: 0 }} >
       <MyBaseList_FormSection config={searchConfig} />
       <OkButton type='primary' htmlType='submit' btn_text='确认' loading={loading} />
     </Form>
@@ -59,7 +59,7 @@ function Segs_Render({ conf_item }: { conf_item: IDynConfItem }) {
   const active_item = items.find(item => item.title === target)
 
   return <>
-    <Segmented {...inputProps} value={target} onChange={value => set_target(value as string)} options={options} />
+    <Segmented {...inputProps} style={{ marginBottom: 6, ...inputProps.style }} value={target} onChange={value => set_target(value as string)} options={options} />
     {active_item ? <Dyn_Render key={String(active_item.key ?? active_item.title)} isLeaf conf={active_item.children} /> : null}
   </>
 }
@@ -75,13 +75,14 @@ function Title_Render({ conf_item }: { conf_item: IDynConfItem }) {
     <Search_Render conf_item={conf_item} form={form} loading={loading} onFinish={on_search} />
     <Error_Hint error={error} onRetry={refresh} />
     <Spin spinning={loading}>
-      <div style={{ display: 'flex', justifyContent: 'space-around' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
         {
           arr.map((item, index) => {
             return <Statistic
               key={index}
               title={item.label}
               value={item.value}
+              style={{ textAlign: 'center' }}
             />
           })
         }
@@ -123,6 +124,8 @@ function IFrameRender({ conf_item }: { conf_item: IDynConfItem }) {
 
   return <div style={{
     position: 'relative',
+    boxSizing: 'border-box',
+    minWidth: 0,
     width: width ?? '100%',
     height: height ?? '100%',
     minHeight: height === undefined ? 150 : undefined,
@@ -223,8 +226,8 @@ function Echart_Render({ conf_item }: { conf_item: IDynConfItem }) {
     <Search_Render conf_item={conf_item} form={form} loading={loading} onFinish={on_search} />
     <Error_Hint error={error} onRetry={refresh} />
     <Spin spinning={loading}>
-      <div style={{ position: 'relative' }}>
-        <div ref={el_ref} {...inputProps}></div>
+      <div style={{ position: 'relative', width: '100%' }}>
+        <div ref={el_ref} {...inputProps} style={{ width: '100%', minHeight: inputProps.style?.height ? undefined : 200, boxSizing: 'border-box', ...inputProps.style }}></div>
         {
           !data && !loading
             ? <div style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
@@ -266,13 +269,13 @@ export const Dyn_Render = React.memo(function Dyn_Render(props: { conf?: IDynCon
   return <Row style={{
     width: '100%',
     height: isLeaf ? 'unset' : '100%', overflowY: isLeaf ? 'unset' : 'auto'
-  }} gutter={6} >
+  }} gutter={[6, 6]} >
     {
       conf.map((item, index) => {
         const { style: col_style = {}, ...col_props } = item.colProps ?? {}
         const { style: container_style, size: _size, ...container_props } = item.containerProps ?? {}
-        return <Col key={String(item.key ?? index)} {...col_props} style={{ marginBottom: 6, ...col_style }}>
-          <div {...container_props} style={{ background: bg_color, overflowY: 'auto', overflowX: 'hidden', padding: '0 2px', ...container_style }}>
+        return <Col key={String(item.key ?? index)} {...col_props} style={col_style}>
+          <div {...container_props} style={{ boxSizing: 'border-box', minWidth: 0, background: bg_color, overflowY: 'auto', overflowX: 'hidden', padding: '0 2px', ...container_style }}>
             <Node_Render conf_item={item} />
           </div>
         </Col>

@@ -14,7 +14,7 @@ import {
 } from './chartConfig';
 import { FetuGrowsEdit } from './FetuGrowsEdit';
 import './index.less';
-import { IProps, use_fetus } from './use_fetus';
+import { IProps, use_fetus_interaction } from './use_fetus';
 
 export default function FetusCanvas(props: IProps) {
   const { isAllPregnancies } = props;
@@ -27,7 +27,7 @@ export default function FetusCanvas(props: IProps) {
     pointData,
     getFetusData,
     setHitPoints,
-  } = use_fetus(props);
+  } = use_fetus_interaction(props);
 
   useEffect(() => {
     if (!formData) return;

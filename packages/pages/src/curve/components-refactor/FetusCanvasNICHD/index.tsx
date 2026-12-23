@@ -6,7 +6,7 @@ import { printCanvas } from '../../func';
 import { PointModal } from '../shared/PointModal';
 import { drawFetusChart } from '../shared/fetusChart';
 import { IProps } from '../shared/types';
-import { use_fetus } from '../shared/useFetus';
+import { use_fetus_interaction } from '../shared/useFetus';
 import { FetuGrowsEdit } from '../FetusCanvas/FetuGrowsEdit';
 import {
   NICHD_BASE_LAYOUT,
@@ -30,7 +30,7 @@ export default function FetusCanvasNICHD(props: IProps) {
     pointData,
     getFetusData,
     setHitPoints,
-  } = use_fetus(props);
+  } = use_fetus_interaction(props);
 
   useEffect(() => {
     if (!formData) return;

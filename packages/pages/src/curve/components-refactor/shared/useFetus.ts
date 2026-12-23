@@ -13,7 +13,7 @@ export const FETUS_CANVAS_ID = 'fetus-canvas';
  * - 管理数据点弹窗
  * - 监听画布点击并命中数据点
  */
-export function use_fetus(props: CurveCanvasProps, canvasId = FETUS_CANVAS_ID) {
+export function use_fetus_interaction(props: CurveCanvasProps, canvasId = FETUS_CANVAS_ID) {
   const { headerInfo, id } = props;
   const pid: string = get(headerInfo, 'id') || id;
 

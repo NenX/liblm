@@ -10,11 +10,13 @@ import { useEffect } from "react"
 import { getConfigFullUrl, getM, ICommonProps } from "../utils"
 function MyConfigPanel(props: ICommonProps) {
 
-    const title: any = get_global_happy_arg('usr1') ?? props.configId
-    if (!title) return <div>请配置title</div>
+    const conf_title: string = decodeURI(get_global_happy_arg('usr1') ?? props.configId)
+
+    if (!conf_title || conf_title === 'undefined') return <div>请配置title</div>
+
     const { config, Wrap } = BF_Wrap2({
         default_conf: {
-            title: `动态表单-${title}`,
+            title: conf_title.includes('-') ? (conf_title as any) : `动态表单-${conf_title}`,
             name: '/api/pregnancies',
             tableColumns: defineFormConfig([
                 { label: '姓名', name: 'name', inputType: 'Input', layout: '1/3' },
@@ -58,17 +60,20 @@ function MyConfigPanel(props: ICommonProps) {
 
         }
     }, [config])
+    function print() {
+        mchcModal__.open('print_modal', {
+            modal_data: {
+                requestData: { url: `${getConfigFullUrl(config)}/print` }
+            }
+        })
+    }
     return <Wrap>
         <div style={{ height: '100%', overflowY: 'auto', padding: 12, paddingBottom: 64 }}>
-            <BaseEditPanelFormFC form={form} data={data} formDescriptions={config?.tableColumns}
-                onPrint={() => {
-                    mchcModal__.open('print_modal', {
-                        modal_data: {
-                            requestData: { url: `${getConfigFullUrl(config)}/print` }
-                        }
-                    })
-                }}
+            <BaseEditPanelFormFC form={form} data={data}
+                formDescriptions={config?.tableColumns}
+                onPrint={config?.needPrint ? print : undefined}
                 onSync={config?.needSync ? sync : undefined}
+                needReset={config?.needReset}
                 onFinish={async v => {
                     const _data = { ...data, ...v }
                     const value = safeExec(config?.beforeSubmit, _data) ?? _data

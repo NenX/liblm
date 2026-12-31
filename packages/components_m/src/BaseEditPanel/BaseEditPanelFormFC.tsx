@@ -34,6 +34,7 @@ interface IProps {
     targetLabelCol?: number
     getEvents?(): any
     onPrint?(): void
+    needReset?: boolean | 0 | 1
     print_btn_props?: ButtonProps
     onSync?(): void
     onImport?(): void
@@ -55,6 +56,7 @@ export default function BaseEditPanelFormFC<T = any>(props: IProps) {
         formDescriptions_old,
         onPrint,
         onSync,
+        needReset,
         onImport,
         getEvents,
         targetLabelCol,
@@ -146,9 +148,11 @@ export default function BaseEditPanelFormFC<T = any>(props: IProps) {
 
     const renderResetBtn = () => {
         return (
-            <OkButton size="large" htmlType="reset" icon={<MyIcon value="RedoOutlined" />} onClick={handleReset}>
-                重置
-            </OkButton>
+            needReset
+                ? <OkButton size="large" htmlType="reset" icon={<MyIcon value="RedoOutlined" />} onClick={handleReset}>
+                    重置
+                </OkButton>
+                : null
         )
     }
 
@@ -168,16 +172,17 @@ export default function BaseEditPanelFormFC<T = any>(props: IProps) {
 
     const renderPrintBtn = () => {
         return (
-            <OkButton
-                {...print_btn_props}
-                hidden={!onPrint}
-                type="primary"
-                size="large"
-                icon={<MyIcon value="PrinterOutlined" />}
-                onClick={onPrint}
-            >
-                打印
-            </OkButton>
+            onPrint ?
+                <OkButton
+                    {...print_btn_props}
+                    type="primary"
+                    size="large"
+                    icon={<MyIcon value="PrinterOutlined" />}
+                    onClick={onPrint}
+                >
+                    打印
+                </OkButton>
+                : null
         )
     }
 

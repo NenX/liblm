@@ -29,6 +29,7 @@ export interface IMchc_TableConfig {
     "category": any,
     "needSync": any,
     "needPrint": any,
+    "needReset": any,
     "showPrint": any,
     "disableDoubleClick": any,
     "requestBeforeEdit": any,

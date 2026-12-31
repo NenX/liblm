@@ -165,9 +165,9 @@ export const config_table_fd = (props: any): IMchc_FormDescriptions_Field_Nullab
     {
         title: '表单地址',
         isActive: 0,
-        dataIndex: 'id',
+        dataIndex: 'title',
         render(value, record, index) {
-            const p = genHappyPath('/config-table/panel', [value], `?id=1`)
+            const p = genHappyPath('/config-table/panel2', [value])
             return <Space>
                 <a target="blank" onClick={() => SLocal_History.safe_history_push(p, props)}>
                     打开
@@ -379,34 +379,30 @@ export const config_table_fd = (props: any): IMchc_FormDescriptions_Field_Nullab
                 children: [
                     {
                         title: '打印',
-                        inputType: 'MyCheckbox',
-                        inputProps: {
-                            uniqueKey: '否是',
-                            marshal: 0,
-                        },
+                        ...msw_options,
                         dataIndex: 'needPrint',
                         hidden: true,
                         layout: '1/3',
                     },
                     {
                         title: '同步',
-                        inputType: 'MyCheckbox',
-                        inputProps: {
-                            uniqueKey: '否是',
-                            marshal: 0,
-                        },
+                        ...msw_options,
+
                         dataIndex: 'needSync',
                         hidden: true,
                         layout: '1/3',
                     },
                     {
                         title: '导入',
-                        inputType: 'MyCheckbox',
-                        inputProps: {
-                            uniqueKey: '否是',
-                            marshal: 0,
-                        },
+                        ...msw_options,
                         dataIndex: 'needImport',
+                        hidden: true,
+                        layout: '1/3',
+                    },
+                    {
+                        title: '重置',
+                        ...msw_options,
+                        dataIndex: 'needReset',
                         hidden: true,
                         layout: '1/3',
                     },
